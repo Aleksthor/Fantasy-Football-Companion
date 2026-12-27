@@ -1,2 +1,11 @@
-# Fantasy-Football-Companion
-A program to help with fantasy football.
+# FPL Planner
+
+A Windows desktop app for planning a Fantasy Premier League team. Built with C#, WPF and .NET 10.
+
+## Run it
+
+1. Install Visual Studio 2026 with the **.NET desktop development** workload.
+2. Open `FplPlanner.slnx`.
+3. Press **F5**.
+
+Or, from a terminal: `dotnet run --project src/FplPlanner`
