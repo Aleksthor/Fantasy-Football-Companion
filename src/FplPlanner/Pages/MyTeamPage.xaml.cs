@@ -122,7 +122,6 @@ public partial class MyTeamPage : UserControl
         SaveButton.IsEnabled = false;
         ProfilePanel.Visibility = Visibility.Collapsed;
         ValuePanel.Visibility = Visibility.Collapsed;
-        GameweekPanel.Visibility = Visibility.Collapsed;
         SquadPanel.Visibility = Visibility.Collapsed;
         StatusText.Text = "Loading from FPL...";
 
@@ -254,7 +253,6 @@ public partial class MyTeamPage : UserControl
         ForwardRow.ItemsSource = StartersIn(PlayerPosition.Forward);
         BenchRow.ItemsSource = lineup.Bench.Select(MakeCard).ToList();
 
-        GameweekPanel.Visibility = Visibility.Visible;
         SquadPanel.Visibility = Visibility.Visible;
 
         List<PlayerCard> StartersIn(PlayerPosition position) =>

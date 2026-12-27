@@ -167,11 +167,10 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <!-- Four rows: the ID bar, the profile, the gameweek switcher,
-         and the team, which gets all the space left over. -->
+    <!-- Three rows: the ID bar, the profile, and the team with its gameweek switcher,
+         which gets all the space left over. -->
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -211,27 +210,8 @@
             </StackPanel>
         </DockPanel>
 
-        <StackPanel x:Name="GameweekPanel" Grid.Row="2" Margin="0,12,0,0" Visibility="Collapsed">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                <Button x:Name="PreviousButton" Content="◀" Click="PreviousButton_Click" Padding="12,4" FontSize="16"
-                        AutomationProperties.Name="Previous gameweek" ToolTip="Previous gameweek" />
-                <StackPanel Width="260">
-                    <TextBlock x:Name="GameweekText" Foreground="{StaticResource TextBrush}" FontSize="20"
-                               FontWeight="SemiBold" HorizontalAlignment="Center" />
-                    <TextBlock x:Name="DeadlineText" Style="{StaticResource ValueLabel}" HorizontalAlignment="Center" />
-                </StackPanel>
-                <Button x:Name="NextButton" Content="▶" Click="NextButton_Click" Padding="12,4" FontSize="16"
-                        AutomationProperties.Name="Next gameweek" ToolTip="Next gameweek" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0" MinHeight="26">
-                <TextBlock x:Name="HintText" Style="{StaticResource SubtleText}" VerticalAlignment="Center" />
-                <Button x:Name="ResetButton" Content="Undo changes" Click="ResetButton_Click" Margin="12,0,0,0"
-                        Padding="10,2" ToolTip="Forget the substitutions and transfers you made in this gameweek." />
-            </StackPanel>
-        </StackPanel>
-
         <!-- The team, with the transfer panel to its right. -->
-        <DockPanel x:Name="SquadPanel" Grid.Row="3" Margin="0,8,0,0" Visibility="Collapsed">
+        <DockPanel x:Name="SquadPanel" Grid.Row="2" Margin="0,12,0,0" Visibility="Collapsed">
             <Border x:Name="TransferPanel" DockPanel.Dock="Right" Width="320" Margin="16,0,0,0" Padding="12,10,4,10"
                     CornerRadius="8" Background="#33000000">
                 <DockPanel>
@@ -285,6 +265,26 @@
                     </ScrollViewer>
                 </DockPanel>
             </Border>
+
+            <!-- Inside the team's column, so that it is centred above the goalkeeper. -->
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Button x:Name="PreviousButton" Content="◀" Click="PreviousButton_Click" Padding="12,4" FontSize="16"
+                            AutomationProperties.Name="Previous gameweek" ToolTip="Previous gameweek" />
+                    <StackPanel Width="260">
+                        <TextBlock x:Name="GameweekText" Foreground="{StaticResource TextBrush}" FontSize="20"
+                                   FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="DeadlineText" Style="{StaticResource ValueLabel}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <Button x:Name="NextButton" Content="▶" Click="NextButton_Click" Padding="12,4" FontSize="16"
+                            AutomationProperties.Name="Next gameweek" ToolTip="Next gameweek" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0" MinHeight="26">
+                    <TextBlock x:Name="HintText" MaxWidth="520" Style="{StaticResource SubtleText}" VerticalAlignment="Center" />
+                    <Button x:Name="ResetButton" Content="Undo changes" Click="ResetButton_Click" Margin="12,0,0,0"
+                            Padding="10,2" ToolTip="Forget the substitutions and transfers you made in this gameweek." />
+                </StackPanel>
+            </StackPanel>
 
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel>
