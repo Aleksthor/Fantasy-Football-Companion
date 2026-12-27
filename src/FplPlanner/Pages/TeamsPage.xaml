@@ -1,9 +1,240 @@
 <UserControl x:Class="FplPlanner.Pages.TeamsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel>
-        <TextBlock Text="Teams" Style="{StaticResource PageTitle}" />
-        <TextBlock Text="Coming later: your ranking of the Premier League teams."
-                   Margin="0,8,0,0" Style="{StaticResource SubtleText}" />
-    </StackPanel>
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             IsVisibleChanged="Page_IsVisibleChanged">
+
+    <UserControl.Resources>
+        <!-- Column widths, shared by the headings and the rows so that they line up. -->
+        <GridLength x:Key="PlaceWidth">26</GridLength>
+        <GridLength x:Key="CountWidth">28</GridLength>
+        <GridLength x:Key="GoalsWidth">40</GridLength>
+        <GridLength x:Key="PointsWidth">48</GridLength>
+        <GridLength x:Key="GroupGap">14</GridLength>
+        <GridLength x:Key="MoveWidth">38</GridLength>
+        <GridLength x:Key="BoxWidth">46</GridLength>
+        <GridLength x:Key="BoxGap">8</GridLength>
+        <GridLength x:Key="RangePerMatchWidth">116</GridLength>
+
+        <!-- Every row is equally tall, so that both tables line up and dragging can work out places. -->
+        <Style x:Key="TeamRow" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="9,0" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Margin" Value="0,0,0,3" />
+        </Style>
+
+        <Style x:Key="PointsBox" TargetType="TextBox">
+            <Setter Property="MaxLength" Value="3" />
+            <Setter Property="Padding" Value="2,1" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="Cursor" Value="IBeam" />
+        </Style>
+
+        <!-- One team in the real table. -->
+        <DataTemplate x:Key="StandingTemplate">
+            <Border Style="{StaticResource TeamRow}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{StaticResource PlaceWidth}" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="{StaticResource CountWidth}" />
+                        <ColumnDefinition Width="{StaticResource CountWidth}" />
+                        <ColumnDefinition Width="{StaticResource CountWidth}" />
+                        <ColumnDefinition Width="{StaticResource CountWidth}" />
+                        <ColumnDefinition Width="{StaticResource GoalsWidth}" />
+                        <ColumnDefinition Width="{StaticResource PointsWidth}" />
+                        <ColumnDefinition Width="{StaticResource GroupGap}" />
+                        <ColumnDefinition Width="{StaticResource PointsWidth}" />
+                        <ColumnDefinition Width="{StaticResource PointsWidth}" />
+                        <ColumnDefinition Width="{StaticResource PointsWidth}" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{Binding Position}" Style="{StaticResource Cell}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" Style="{StaticResource Cell}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Played}" Style="{StaticResource NumberCell}" />
+                    <TextBlock Grid.Column="3" Text="{Binding Won}" Style="{StaticResource NumberCell}" />
+                    <TextBlock Grid.Column="4" Text="{Binding Drawn}" Style="{StaticResource NumberCell}" />
+                    <TextBlock Grid.Column="5" Text="{Binding Lost}" Style="{StaticResource NumberCell}" />
+                    <TextBlock Grid.Column="6" Text="{Binding GoalDifference}" Style="{StaticResource NumberCell}" />
+                    <TextBlock Grid.Column="7" Text="{Binding Points}" FontWeight="Bold"
+                               Style="{StaticResource NumberCell}" />
+                    <TextBlock Grid.Column="9" Text="{Binding ProjectedPosition}" ToolTip="{Binding SameRateDetails}"
+                               Style="{StaticResource NumberCell}" />
+                    <TextBlock Grid.Column="10" Text="{Binding SameRateFinish}" ToolTip="{Binding SameRateDetails}"
+                               FontWeight="Bold" Style="{StaticResource NumberCell}" />
+                    <TextBlock Grid.Column="11" Text="{Binding SameRatePerMatch}" ToolTip="{Binding SameRateDetails}"
+                               Style="{StaticResource NumberCell}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!-- One team in your own table. You can drag it by anything except the two boxes. -->
+        <DataTemplate x:Key="PredictionTemplate">
+            <Border x:Name="Row" Style="{StaticResource TeamRow}" Cursor="SizeNS">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{StaticResource PlaceWidth}" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="{StaticResource MoveWidth}" />
+                        <ColumnDefinition Width="{StaticResource PointsWidth}" />
+                        <ColumnDefinition Width="{StaticResource GroupGap}" />
+                        <ColumnDefinition Width="{StaticResource BoxWidth}" />
+                        <ColumnDefinition Width="{StaticResource BoxGap}" />
+                        <ColumnDefinition Width="{StaticResource BoxWidth}" />
+                        <ColumnDefinition Width="{StaticResource RangePerMatchWidth}" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{Binding Place}" FontWeight="Bold" Style="{StaticResource Cell}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" Style="{StaticResource Cell}" />
+                    <TextBlock x:Name="MoveText" Grid.Column="2" Text="{Binding Move}" FontSize="12"
+                               ToolTip="Your place compared with the table now."
+                               Style="{StaticResource NumberCell}" />
+                    <TextBlock Grid.Column="3" Text="{Binding SameRateFinish}" Style="{StaticResource NumberCell}" />
+                    <!-- UpdateSourceTrigger: update the points per match on every key press. -->
+                    <TextBox Grid.Column="5" Style="{StaticResource PointsBox}"
+                             Text="{Binding Low, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"
+                             SourceUpdated="RangeBox_SourceUpdated"
+                             ToolTip="{Binding LowLabel}" AutomationProperties.Name="{Binding LowLabel}" />
+                    <TextBlock Grid.Column="6" Text="-" HorizontalAlignment="Center" Style="{StaticResource Cell}" />
+                    <TextBox Grid.Column="7" Style="{StaticResource PointsBox}"
+                             Text="{Binding High, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"
+                             SourceUpdated="RangeBox_SourceUpdated"
+                             ToolTip="{Binding HighLabel}" AutomationProperties.Name="{Binding HighLabel}" />
+                    <TextBlock x:Name="PerMatchText" Grid.Column="8" Text="{Binding PerMatch}"
+                               Style="{StaticResource NumberCell}" />
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsUp}" Value="True">
+                    <Setter TargetName="MoveText" Property="Foreground" Value="#5FE3A1" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsDown}" Value="True">
+                    <Setter TargetName="MoveText" Property="Foreground" Value="{StaticResource WarningBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasProblem}" Value="True">
+                    <Setter TargetName="PerMatchText" Property="Foreground" Value="{StaticResource WarningBrush}" />
+                    <Setter TargetName="PerMatchText" Property="FontSize" Value="12" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsDragged}" Value="True">
+                    <Setter TargetName="Row" Property="Background" Value="#50FFFFFF" />
+                    <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <Button x:Name="RefreshButton" DockPanel.Dock="Right" Content="Refresh" Click="RefreshButton_Click"
+                    Margin="0,0,8,0" Padding="12,4" FontSize="14" VerticalAlignment="Center"
+                    ToolTip="Download the latest results from FPL." />
+            <TextBlock Text="Teams" Style="{StaticResource PageTitle}" />
+            <TextBlock x:Name="StatusText" Margin="16,0" Foreground="{StaticResource AccentBrush}" FontSize="14"
+                       VerticalAlignment="Center" TextWrapping="Wrap" />
+        </DockPanel>
+
+        <!-- The real table on the left, yours on the right. -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <Grid x:Name="TablesPanel" Margin="0,0,8,0" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.1*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Column="0" Margin="10,0,10,4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{StaticResource PlaceWidth}" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="{StaticResource CountWidth}" />
+                        <ColumnDefinition Width="{StaticResource CountWidth}" />
+                        <ColumnDefinition Width="{StaticResource CountWidth}" />
+                        <ColumnDefinition Width="{StaticResource CountWidth}" />
+                        <ColumnDefinition Width="{StaticResource GoalsWidth}" />
+                        <ColumnDefinition Width="{StaticResource PointsWidth}" />
+                        <ColumnDefinition Width="{StaticResource GroupGap}" />
+                        <ColumnDefinition Width="{StaticResource PointsWidth}" />
+                        <ColumnDefinition Width="{StaticResource PointsWidth}" />
+                        <ColumnDefinition Width="{StaticResource PointsWidth}" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.ColumnSpan="8" Text="Table now" Foreground="{StaticResource TextBrush}"
+                               FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="9" Grid.ColumnSpan="3" Text="At the same rate" FontWeight="SemiBold"
+                               Style="{StaticResource NumberHeading}" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="Team" Style="{StaticResource Heading}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="P" ToolTip="Played"
+                               Style="{StaticResource NumberHeading}" />
+                    <TextBlock Grid.Row="1" Grid.Column="3" Text="W" ToolTip="Won"
+                               Style="{StaticResource NumberHeading}" />
+                    <TextBlock Grid.Row="1" Grid.Column="4" Text="D" ToolTip="Drawn"
+                               Style="{StaticResource NumberHeading}" />
+                    <TextBlock Grid.Row="1" Grid.Column="5" Text="L" ToolTip="Lost"
+                               Style="{StaticResource NumberHeading}" />
+                    <TextBlock Grid.Row="1" Grid.Column="6" Text="GD" ToolTip="Goal difference"
+                               Style="{StaticResource NumberHeading}" />
+                    <TextBlock Grid.Row="1" Grid.Column="7" Text="Points" Style="{StaticResource NumberHeading}" />
+                    <TextBlock Grid.Row="1" Grid.Column="9" Text="Place" Style="{StaticResource NumberHeading}"
+                               ToolTip="Final place if every team keeps collecting points at the same rate." />
+                    <TextBlock Grid.Row="1" Grid.Column="10" Text="Finish" Style="{StaticResource NumberHeading}"
+                               ToolTip="Points at the end of the season if the team keeps going at the same rate." />
+                    <TextBlock Grid.Row="1" Grid.Column="11" Text="/match" Style="{StaticResource NumberHeading}"
+                               ToolTip="Points per match so far." />
+                </Grid>
+                <ItemsControl x:Name="CurrentTable" Grid.Row="1" Grid.Column="0" VerticalAlignment="Top"
+                              ItemTemplate="{StaticResource StandingTemplate}" Focusable="False" />
+
+                <Grid Grid.Column="2" Margin="10,0,10,4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="{StaticResource PlaceWidth}" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="{StaticResource MoveWidth}" />
+                        <ColumnDefinition Width="{StaticResource PointsWidth}" />
+                        <ColumnDefinition Width="{StaticResource GroupGap}" />
+                        <ColumnDefinition Width="{StaticResource BoxWidth}" />
+                        <ColumnDefinition Width="{StaticResource BoxGap}" />
+                        <ColumnDefinition Width="{StaticResource BoxWidth}" />
+                        <ColumnDefinition Width="{StaticResource RangePerMatchWidth}" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.ColumnSpan="5" Orientation="Horizontal">
+                        <TextBlock Text="My final table" Foreground="{StaticResource TextBrush}" FontSize="16"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Text="Drag teams into place" Margin="10,2,0,0" Style="{StaticResource Heading}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="5" Grid.ColumnSpan="3" Text="My points" FontWeight="SemiBold"
+                               TextAlignment="Center" Style="{StaticResource Heading}" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="Team" Style="{StaticResource Heading}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Text="Same rate"
+                               Style="{StaticResource NumberHeading}"
+                               ToolTip="Points at the end of the season if the team keeps going at the same rate." />
+                    <TextBlock Grid.Row="1" Grid.Column="5" Text="Low" Style="{StaticResource NumberHeading}" />
+                    <TextBlock Grid.Row="1" Grid.Column="7" Text="High" Style="{StaticResource NumberHeading}" />
+                    <TextBlock Grid.Row="1" Grid.Column="8" Text="/match" Style="{StaticResource NumberHeading}"
+                               ToolTip="Points the team needs in each remaining match to land in your range." />
+                </Grid>
+                <ItemsControl x:Name="MyTable" Grid.Row="1" Grid.Column="2" VerticalAlignment="Top"
+                              ItemTemplate="{StaticResource PredictionTemplate}" Focusable="False"
+                              MouseLeftButtonDown="MyTable_MouseLeftButtonDown" MouseMove="MyTable_MouseMove"
+                              MouseLeftButtonUp="MyTable_MouseLeftButtonUp"
+                              LostMouseCapture="MyTable_LostMouseCapture" />
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
 </UserControl>

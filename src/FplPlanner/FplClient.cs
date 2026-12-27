@@ -127,6 +127,16 @@ public class FplClient
         return new PlayerPool(players, new FixtureList(await fixturesTask, bootstrap.Teams));
     }
 
+    /// <summary>Works out the league table from every result so far. This needs no FPL ID.</summary>
+    public async Task<LeagueTable> GetLeagueTableAsync()
+    {
+        Task<BootstrapDto> bootstrapTask = GetBootstrapAsync();
+        Task<List<FixtureDto>> fixturesTask = GetFixturesAsync();
+        await Task.WhenAll(bootstrapTask, fixturesTask);
+
+        return new LeagueTable(await fixturesTask, (await bootstrapTask).Teams);
+    }
+
     private Task<BootstrapDto> GetBootstrapAsync() =>
         GetAsync<BootstrapDto>("bootstrap-static/", "FPL's player list was not found.");
 

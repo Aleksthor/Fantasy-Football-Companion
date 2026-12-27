@@ -67,13 +67,14 @@ public record PlayerDto(
     [property: JsonPropertyName("expected_goals_per_90")] double ExpectedGoalsPer90,
     [property: JsonPropertyName("expected_assists_per_90")] double ExpectedAssistsPer90);
 
-public record ClubDto(int Id, string Name, string ShortName);
+/// <summary>Like a player, a club keeps its Code from season to season, but not its Id.</summary>
+public record ClubDto(int Id, int Code, string Name, string ShortName);
 
 public record GameweekDto(int Id, DateTimeOffset DeadlineTime);
 
 /// <summary>
 /// From fixtures/ : one match. Event is null while a postponed match has no gameweek.
-/// FinishedProvisional turns true at full time, a while before FPL confirms the bonus points.
+/// The scores are null until kick-off. FinishedProvisional turns true at full time, a while before FPL confirms the bonus points.
 /// </summary>
 public record FixtureDto(
     int? Event,
@@ -81,5 +82,7 @@ public record FixtureDto(
     DateTimeOffset? KickoffTime,
     int TeamH,
     int TeamA,
+    int? TeamHScore,
+    int? TeamAScore,
     int TeamHDifficulty,
     int TeamADifficulty);
