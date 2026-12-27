@@ -1,0 +1,83 @@
+using System.Globalization;
+
+namespace FplPlanner.Pages;
+
+/// <summary>One position's list on the Shortlist page.</summary>
+public record ShortlistSection(
+    PlayerPosition Position,
+    string Title,
+    string AddText,
+    IReadOnlyList<StatHeader> StatHeaders,
+    IReadOnlyList<ShortlistRow> Rows)
+{
+    public bool IsEmpty => Rows.Count == 0;
+}
+
+/// <summary>The heading above a column that only some positions have, such as "Saves/90".</summary>
+public record StatHeader(string Text, string Details);
+
+/// <summary>One shortlisted player, as text ready to draw.</summary>
+public record ShortlistRow(
+    int PlayerCode,
+    string Name,
+    string FullName,
+    string Club,
+    string ClubName,
+    string Price,
+    string Points,
+    string Minutes,
+    IReadOnlyList<string> Stats,
+    IReadOnlyList<OpponentTag> NextMatches)
+{
+    private const int MatchCount = 5;
+
+    public string RemoveText => $"Remove {Name} from the shortlist";
+
+    public static ShortlistRow For(PlayerStats player, FixtureList fixtures, DateTimeOffset now) => new(
+        player.Code,
+        player.Name,
+        player.FullName,
+        player.Club,
+        player.ClubName,
+        PlayerText.Price(player),
+        player.Points.ToString(CultureInfo.InvariantCulture),
+        player.Minutes.ToString("N0", CultureInfo.InvariantCulture),
+        GetStats(player).Select(stat => stat.ToString("0.00", CultureInfo.InvariantCulture)).ToList(),
+        fixtures.GetNextMatches(player.ClubId, MatchCount, now).Select(OpponentTag.For).ToList());
+
+    /// <summary>The columns that belong to a position, in the same order as <see cref="GetStats"/>.</summary>
+    public static IReadOnlyList<StatHeader> GetStatHeaders(PlayerPosition position) => position switch
+    {
+        PlayerPosition.Goalkeeper => [new("Saves/90", "Saves per 90 minutes played.")],
+        PlayerPosition.Defender =>
+        [
+            new("Defcon/90", "Defensive contributions per 90 minutes played: clearances, blocks, interceptions and tackles."),
+        ],
+        _ =>
+        [
+            new("xG/90", "Expected goals per 90 minutes played."),
+            new("xA/90", "Expected assists per 90 minutes played."),
+        ],
+    };
+
+    private static double[] GetStats(PlayerStats player) => player.Position switch
+    {
+        PlayerPosition.Goalkeeper => [player.SavesPer90],
+        PlayerPosition.Defender => [player.DefconPer90],
+        _ => [player.ExpectedGoalsPer90, player.ExpectedAssistsPer90],
+    };
+}
+
+/// <summary>One player in the list you add from.</summary>
+public record PickerRow(
+    int PlayerCode, string Name, string FullName, string Club, string ClubName, string Price, int Points, bool CanAdd)
+{
+    public static PickerRow For(PlayerStats player, bool canAdd) => new(
+        player.Code, player.Name, player.FullName, player.Club, player.ClubName, PlayerText.Price(player), player.Points, canAdd);
+}
+
+public static class PlayerText
+{
+    public static string Price(PlayerStats player) =>
+        string.Create(CultureInfo.InvariantCulture, $"£{player.Price:0.0}m");
+}
