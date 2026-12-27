@@ -4,8 +4,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:pages="clr-namespace:FplPlanner.Pages"
         Title="FPL Planner"
-        Width="1280" Height="860"
-        MinWidth="1080" MinHeight="600"
+        Width="1400" Height="860"
+        MinWidth="1260" MinHeight="600"
         WindowStartupLocation="CenterScreen">
 
     <Window.Resources>

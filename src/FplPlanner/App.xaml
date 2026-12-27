@@ -8,6 +8,7 @@
         <SolidColorBrush x:Key="TextBrush" Color="White" />
         <SolidColorBrush x:Key="SubtleTextBrush" Color="#B8D4C8" />
         <SolidColorBrush x:Key="AccentBrush" Color="#FFD54A" />
+        <SolidColorBrush x:Key="WarningBrush" Color="#FF8FA3" />
         <SolidColorBrush x:Key="PanelBrush" Color="#26FFFFFF" />
 
         <Style x:Key="PageTitle" TargetType="TextBlock">

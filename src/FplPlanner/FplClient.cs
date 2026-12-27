@@ -22,6 +22,7 @@ public record PlayerPool(IReadOnlyList<PlayerStats> Players, FixtureList Fixture
 public class FplClient
 {
     private const string FreeHit = "freehit";
+    private const string Wildcard = "wildcard";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -85,7 +86,8 @@ public class FplClient
             bootstrap.Events.Max(item => item.Id),
             ToLineup(picks),
             UndoAutomaticSubs(ToLineup(lastingPicks), lastingPicks.AutomaticSubs),
-            ToMillions(lastingPicks.EntryHistory.Bank));
+            ToMillions(lastingPicks.EntryHistory.Bank),
+            CountFreeTransfers(await historyTask));
 
         return new SeasonData(
             plan,
@@ -152,13 +154,31 @@ public class FplClient
             int paid = pricesPaid.GetValueOrDefault(player.Id, player.NowCost - player.CostChangeStart);
             return new SquadPlayer(
                 player.Id,
+                player.Code,
                 player.WebName,
                 player.Team,
                 clubs.GetValueOrDefault(player.Team, "?"),
                 (PlayerPosition)player.ElementType,
                 ToMillions(player.NowCost),
-                ToMillions(SellingPrice(paid, player.NowCost)));
+                ToMillions(SellingPrice(paid, player.NowCost)),
+                player.TotalPoints,
+                player.CanSelect);
         });
+    }
+
+    // FPL does not publish how many free transfers a team has, so replay the season and count.
+    // The first gameweek has unlimited transfers. Wildcard and Free Hit gameweeks leave the saved ones untouched.
+    private static int CountFreeTransfers(HistoryDto history)
+    {
+        HashSet<int> unlimited = history.Chips
+            .Where(chip => chip.Name is FreeHit or Wildcard)
+            .Select(chip => chip.Event)
+            .ToHashSet();
+        return history.Current
+            .OrderBy(gameweek => gameweek.Event)
+            .Skip(1)
+            .Where(gameweek => !unlimited.Contains(gameweek.Event))
+            .Aggregate(1, (free, gameweek) => TeamPlan.NextFreeTransfers(free, gameweek.EventTransfers));
     }
 
     // FPL gives back half of a price rise, rounded down to £0.1m, but all of a price drop.

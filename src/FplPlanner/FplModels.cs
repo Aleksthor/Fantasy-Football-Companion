@@ -34,8 +34,10 @@ public record EntryHistoryDto(int Bank);
 /// <summary>From entry/{id}/transfers/ : every transfer this season, with the price paid.</summary>
 public record TransferDto(int ElementIn, int ElementInCost, int Event, DateTimeOffset Time);
 
-/// <summary>From entry/{id}/history/ : the chips played this season.</summary>
-public record HistoryDto(List<ChipDto> Chips);
+/// <summary>From entry/{id}/history/ : every gameweek played this season, and the chips used.</summary>
+public record HistoryDto(List<PlayedGameweekDto> Current, List<ChipDto> Chips);
+
+public record PlayedGameweekDto(int Event, int EventTransfers);
 
 public record ChipDto(string Name, int Event);
 
