@@ -1,6 +1,7 @@
 namespace FplPlanner.Pages;
 
 /// <summary>One shortlisted player in the transfer panel, as text ready to draw.</summary>
+/// <param name="NextPoints">The projected points in <paramref name="NextMatches"/> together.</param>
 /// <param name="Note">What buying them does to the bank, or why they cannot be bought. Empty while nobody is being sold.</param>
 /// <param name="IsWarning">Draws the note in red.</param>
 /// <param name="CanClick">False when there is nobody to replace yet, or when the rules forbid this transfer.</param>
@@ -10,6 +11,7 @@ public record TransferRow(
     string Name,
     string Club,
     string Price,
+    string NextPoints,
     string Note,
     bool IsWarning,
     bool CanClick,

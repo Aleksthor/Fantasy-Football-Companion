@@ -1,10 +1,11 @@
 namespace FplPlanner;
 
 /// <summary>
-/// One match seen from one club's side. Code is the other club's code. Gameweek is null while a postponed
+/// One match seen from one club's side. MatchId is FPL's ID for the match, and Code is the other club's code. Gameweek is null while a postponed
 /// match has no new date. Difficulty is FPL's own rating, 1 (easy) to 5 (hard).
 /// </summary>
 public record Opponent(
+    int MatchId,
     int Code,
     string Name,
     string ShortName,
@@ -38,6 +39,7 @@ public class FixtureList
         {
             ClubDto club = clubsById[clubId];
             return new Opponent(
+                match.Id,
                 club.Code,
                 club.Name,
                 club.ShortName,
