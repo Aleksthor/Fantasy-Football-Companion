@@ -4,7 +4,38 @@
         Title="FPL Planner"
         Width="1280" Height="800"
         MinWidth="960" MinHeight="600"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        Loaded="Window_Loaded">
+
+    <Window.Resources>
+        <!-- How one player looks. Used once for every SquadPlayer in a row. -->
+        <DataTemplate x:Key="PlayerCard">
+            <Border Width="128" Margin="6" Padding="8" CornerRadius="8" Background="#26FFFFFF">
+                <StackPanel>
+                    <TextBlock Text="{Binding Name}" Foreground="White" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Foreground="#B8D4C8" HorizontalAlignment="Center" FontSize="12">
+                        <Run Text="{Binding Club, Mode=OneWay}" />
+                        <Run Text="{Binding Price, Mode=OneWay, StringFormat='£{0:0.0}m', ConverterCulture=en-GB}" />
+                        <Run Text="{Binding Badge, Mode=OneWay}" Foreground="#FFD54A" FontWeight="Bold" />
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <!-- A centred horizontal row of player cards. -->
+        <Style x:Key="PlayerRow" TargetType="ItemsControl">
+            <Setter Property="ItemTemplate" Value="{StaticResource PlayerCard}" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" />
+                    </ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
 
     <!-- The background: a gradient from the top-left (0,0) to the bottom-right (1,1).
          Change the two colours to restyle the window. -->
@@ -15,7 +46,42 @@
         </LinearGradientBrush>
     </Window.Background>
 
-    <!-- Everything we add later goes inside this Grid. -->
-    <Grid>
+    <!-- Three rows: the ID bar, the profile, and the team, which gets all the space left over. -->
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal">
+            <Label Content="FPL ID" Target="{Binding ElementName=FplIdBox}"
+                   Foreground="White" FontSize="16" VerticalAlignment="Center" />
+            <TextBox x:Name="FplIdBox" Width="140" Margin="8,0" Padding="6" FontSize="16" MaxLength="10" />
+            <!-- IsDefault: pressing Enter in the text box also clicks this button. -->
+            <Button x:Name="SaveButton" Content="Save" Click="SaveButton_Click" IsDefault="True"
+                    Padding="18,6" FontSize="16" />
+            <TextBlock x:Name="StatusText" Margin="16,0,0,0" Foreground="#FFD54A" FontSize="14"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel x:Name="ProfilePanel" Grid.Row="1" Margin="0,20,0,0" Visibility="Collapsed">
+            <TextBlock x:Name="TeamNameText" Foreground="White" FontSize="28" FontWeight="Bold" />
+            <TextBlock x:Name="ManagerText" Foreground="#B8D4C8" FontSize="14" />
+        </StackPanel>
+
+        <ScrollViewer x:Name="SquadPanel" Grid.Row="2" Margin="0,16,0,0" Visibility="Collapsed"
+                      VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock x:Name="GameweekText" Foreground="White" FontSize="18" HorizontalAlignment="Center" />
+                <ItemsControl Style="{StaticResource PlayerRow}" ItemsSource="{Binding Goalkeepers}" />
+                <ItemsControl Style="{StaticResource PlayerRow}" ItemsSource="{Binding Defenders}" />
+                <ItemsControl Style="{StaticResource PlayerRow}" ItemsSource="{Binding Midfielders}" />
+                <ItemsControl Style="{StaticResource PlayerRow}" ItemsSource="{Binding Forwards}" />
+                <TextBlock Text="Bench" Margin="0,16,0,0" Foreground="White" FontSize="18"
+                           HorizontalAlignment="Center" />
+                <ItemsControl Style="{StaticResource PlayerRow}" ItemsSource="{Binding Bench}" />
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Window>
