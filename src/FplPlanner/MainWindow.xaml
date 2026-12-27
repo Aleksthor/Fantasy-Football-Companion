@@ -5,7 +5,7 @@
         xmlns:pages="clr-namespace:FplPlanner.Pages"
         Title="FPL Planner"
         Width="1400" Height="860"
-        MinWidth="1260" MinHeight="600"
+        MinWidth="860" MinHeight="520"
         WindowStartupLocation="CenterScreen">
 
     <Window.Resources>
@@ -49,35 +49,42 @@
         </LinearGradientBrush>
     </Window.Background>
 
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="190" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+    <!-- Fills the window, and tells the code how much room there is. -->
+    <Grid x:Name="ScreenArea" SizeChanged="ScreenArea_SizeChanged">
+        <Grid>
+            <!-- MainWindow.xaml.cs changes this scale when the window changes size. -->
+            <Grid.LayoutTransform>
+                <ScaleTransform x:Name="PageScale" />
+            </Grid.LayoutTransform>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="190" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Background="#33000000" Padding="12,24">
-            <StackPanel>
-                <TextBlock Text="FPL Planner" Margin="14,0,0,20" Foreground="{StaticResource AccentBrush}"
-                           FontSize="18" FontWeight="Bold" />
-                <RadioButton x:Name="MyTeamButton" Content="My team" IsChecked="True"
-                             Style="{StaticResource MenuButton}" />
-                <RadioButton x:Name="ShortlistButton" Content="Shortlist" Style="{StaticResource MenuButton}" />
-                <RadioButton x:Name="TeamsButton" Content="Teams" Style="{StaticResource MenuButton}" />
-                <RadioButton x:Name="ProjectionsButton" Content="AI projections" Style="{StaticResource MenuButton}" />
-            </StackPanel>
-        </Border>
+            <Border Grid.Column="0" Background="#33000000" Padding="12,24">
+                <StackPanel>
+                    <TextBlock Text="FPL Planner" Margin="14,0,0,20" Foreground="{StaticResource AccentBrush}"
+                               FontSize="18" FontWeight="Bold" />
+                    <RadioButton x:Name="MyTeamButton" Content="My team" IsChecked="True"
+                                 Style="{StaticResource MenuButton}" />
+                    <RadioButton x:Name="ShortlistButton" Content="Shortlist" Style="{StaticResource MenuButton}" />
+                    <RadioButton x:Name="TeamsButton" Content="Teams" Style="{StaticResource MenuButton}" />
+                    <RadioButton x:Name="ProjectionsButton" Content="AI projections" Style="{StaticResource MenuButton}" />
+                </StackPanel>
+            </Border>
 
-        <!-- All four pages sit on top of each other, and each one shows only while its button is chosen.
-             A hidden page keeps its state, so nothing is lost when you switch. -->
-        <Grid Grid.Column="1" Margin="24">
-            <pages:MyTeamPage
-                Visibility="{Binding IsChecked, ElementName=MyTeamButton, Converter={StaticResource ShowWhenTrue}}" />
-            <pages:ShortlistPage
-                Visibility="{Binding IsChecked, ElementName=ShortlistButton, Converter={StaticResource ShowWhenTrue}}" />
-            <pages:TeamsPage
-                Visibility="{Binding IsChecked, ElementName=TeamsButton, Converter={StaticResource ShowWhenTrue}}" />
-            <pages:ProjectionsPage
-                Visibility="{Binding IsChecked, ElementName=ProjectionsButton, Converter={StaticResource ShowWhenTrue}}" />
+            <!-- All four pages sit on top of each other, and each one shows only while its button is chosen.
+                 A hidden page keeps its state, so nothing is lost when you switch. -->
+            <Grid Grid.Column="1" Margin="24">
+                <pages:MyTeamPage
+                    Visibility="{Binding IsChecked, ElementName=MyTeamButton, Converter={StaticResource ShowWhenTrue}}" />
+                <pages:ShortlistPage
+                    Visibility="{Binding IsChecked, ElementName=ShortlistButton, Converter={StaticResource ShowWhenTrue}}" />
+                <pages:TeamsPage
+                    Visibility="{Binding IsChecked, ElementName=TeamsButton, Converter={StaticResource ShowWhenTrue}}" />
+                <pages:ProjectionsPage
+                    Visibility="{Binding IsChecked, ElementName=ProjectionsButton, Converter={StaticResource ShowWhenTrue}}" />
+            </Grid>
         </Grid>
     </Grid>
 </Window>

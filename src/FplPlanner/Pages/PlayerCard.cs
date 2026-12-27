@@ -18,17 +18,19 @@ public enum CardState
 }
 
 /// <summary>One player as drawn on the My Team page.</summary>
-/// <param name="Projection">The points expected this gameweek, such as "5.2 pts". Empty once the match is played.</param>
-/// <param name="ProjectionDetails">Where the projection comes from.</param>
+/// <param name="Points">The points the player got, such as "7 pts", or is expected to get, such as "5.2 pts".</param>
+/// <param name="PointsDetails">Where the points come from.</param>
+/// <param name="IsResult">True for points the player really got. They are drawn in yellow.</param>
 public record PlayerCard(
     int PlayerId,
     string Name,
     string Club,
-    decimal Price,
+    string Price,
     string Badge,
     IReadOnlyList<OpponentTag> Opponents,
-    string Projection,
-    string ProjectionDetails,
+    string Points,
+    string PointsDetails,
+    bool IsResult,
     CardState State,
     bool CanClick);
 
@@ -45,6 +47,9 @@ public record OpponentTag(string Text, string Details, string Points, Brush Back
 
     public static OpponentTag NoMatch { get; } =
         new("No match", "This player's club has no match in this gameweek.", "", Backgrounds[0], Foregrounds[0]);
+
+    public static OpponentTag OtherClub { get; } =
+        new("Other club", "This player was at another club in this gameweek.", "", Backgrounds[0], Foregrounds[0]);
 
     /// <param name="points">The player's projected points in this match, on pages that show them.</param>
     public static OpponentTag For(Opponent opponent, double? points = null)

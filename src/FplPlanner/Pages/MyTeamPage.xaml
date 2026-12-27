@@ -19,7 +19,7 @@
                                 <TextBlock Foreground="{StaticResource SubtleTextBrush}" HorizontalAlignment="Center"
                                            FontSize="12">
                                     <Run Text="{Binding Club, Mode=OneWay}" />
-                                    <Run Text="{Binding Price, Mode=OneWay, StringFormat='£{0:0.0}m', ConverterCulture=en-GB}" />
+                                    <Run Text="{Binding Price, Mode=OneWay}" />
                                     <Run Text="{Binding Badge, Mode=OneWay}" Foreground="{StaticResource AccentBrush}"
                                          FontWeight="Bold" />
                                 </TextBlock>
@@ -34,17 +34,19 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border Background="{Binding Background}" CornerRadius="4" Padding="4,1"
-                                                    Margin="1,0" ToolTip="{Binding Details}">
+                                                    Margin="1,0" ToolTip="{Binding Details}"
+                                                    ToolTipService.ShowOnDisabled="True">
                                                 <TextBlock Text="{Binding Text}" Foreground="{Binding Foreground}"
                                                            FontSize="11" FontWeight="SemiBold" />
                                             </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <!-- The Viewbox shrinks the text to fit, for a double gameweek's "10.3 + 9.8 = 20.1 pts". -->
+                                <!-- White is a projection, and yellow is what the player really got.
+                                     The Viewbox shrinks the text to fit, for a double gameweek's "10.3 + 9.8 = 20.1 pts". -->
                                 <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center" Margin="0,3,0,0">
-                                    <TextBlock Text="{Binding Projection}" ToolTip="{Binding ProjectionDetails}"
-                                               Foreground="{StaticResource TextBrush}" FontSize="13"
+                                    <TextBlock x:Name="Points" Text="{Binding Points}" ToolTip="{Binding PointsDetails}"
+                                               ToolTipService.ShowOnDisabled="True" Foreground="{StaticResource TextBrush}" FontSize="13"
                                                FontWeight="SemiBold" />
                                 </Viewbox>
                             </StackPanel>
@@ -56,6 +58,9 @@
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Card" Property="BorderBrush" Value="White" />
                             </Trigger>
+                            <DataTrigger Binding="{Binding IsResult}" Value="True">
+                                <Setter TargetName="Points" Property="Foreground" Value="{StaticResource AccentBrush}" />
+                            </DataTrigger>
                             <DataTrigger Binding="{Binding State}" Value="Selected">
                                 <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                                 <Setter TargetName="Card" Property="Background" Value="#40FFFFFF" />
@@ -99,8 +104,11 @@
                     BorderBrush="Transparent">
                 <StackPanel>
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding Price}" Foreground="{StaticResource TextBrush}"
-                                   FontSize="14" FontWeight="SemiBold" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Price}" Foreground="{StaticResource SubtleTextBrush}"
+                                   Width="52" TextAlignment="Right" FontSize="14" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding NextPoints}" Margin="6,0,0,0" FontSize="14"
+                                   Foreground="{StaticResource TextBrush}" FontWeight="SemiBold"
+                                   ToolTip="Projected points in the 5 matches below together." />
                         <TextBlock Foreground="{StaticResource TextBrush}" FontSize="14" TextTrimming="CharacterEllipsis">
                             <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" />
                             <Run Text="{Binding Club, Mode=OneWay}" Foreground="{StaticResource SubtleTextBrush}"
@@ -290,6 +298,8 @@
                             AutomationProperties.Name="Next gameweek" ToolTip="Next gameweek" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0" MinHeight="26">
+                    <TextBlock x:Name="ScoreText" Margin="0,0,12,0" Foreground="{StaticResource AccentBrush}" FontSize="18"
+                               FontWeight="SemiBold" VerticalAlignment="Center" />
                     <TextBlock x:Name="HintText" MaxWidth="520" Style="{StaticResource SubtleText}" VerticalAlignment="Center" />
                     <Button x:Name="ResetButton" Content="Undo changes" Click="ResetButton_Click" Margin="12,0,0,0"
                             Padding="10,2" ToolTip="Forget the substitutions and transfers you made in this gameweek." />

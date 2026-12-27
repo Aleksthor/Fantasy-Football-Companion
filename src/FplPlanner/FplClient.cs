@@ -11,19 +11,22 @@ public class FplException(string message, Exception? inner = null) : Exception(m
 /// <summary>Everything the My Team page needs.</summary>
 public record SeasonData(
     TeamPlan Plan,
-    bool IsFreeHitTeam,
+    int FirstGameweek,
     FixtureList Fixtures,
     LeagueTable Table,
-    IReadOnlyDictionary<int, DateTimeOffset> Deadlines);
+    IReadOnlyDictionary<int, DateTimeOffset> Deadlines,
+    IReadOnlyDictionary<int, int> AverageScores);
 
 /// <summary>Everything the Shortlist page needs.</summary>
-public record PlayerPool(IReadOnlyList<PlayerStats> Players, FixtureList Fixtures);
+public record PlayerPool(IReadOnlyList<PlayerStats> Players, FixtureList Fixtures, LeagueTable Table);
 
 /// <summary>Downloads data from the public FPL API. It knows nothing about the window.</summary>
 public class FplClient
 {
     private const string FreeHit = "freehit";
     private const string Wildcard = "wildcard";
+    private const string BenchBoost = "bboost";
+    private const string TripleCaptain = "3xc";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -92,10 +95,40 @@ public class FplClient
 
         return new SeasonData(
             plan,
-            picks.ActiveChip == FreeHit,
+            (await historyTask).Current.Select(item => item.Event).DefaultIfEmpty(gameweek).Min(),
             new FixtureList(await fixturesTask, bootstrap.Teams),
             new LeagueTable(await fixturesTask, bootstrap.Teams),
-            bootstrap.Events.ToDictionary(item => item.Id, item => item.DeadlineTime));
+            bootstrap.Events.ToDictionary(item => item.Id, item => item.DeadlineTime),
+            bootstrap.Events.ToDictionary(item => item.Id, item => item.AverageEntryScore));
+    }
+
+    /// <summary>Loads the team that played a gameweek whose deadline has passed, and the points each player got.</summary>
+    public async Task<GameweekResult> GetResultAsync(int fplId, int gameweek)
+    {
+        Task<PicksDto> picksTask = GetPicksAsync(fplId, gameweek);
+        Task<LiveDto> liveTask = GetAsync<LiveDto>($"event/{gameweek}/live/", $"FPL has no points for gameweek {gameweek} yet.");
+        await Task.WhenAll(picksTask, liveTask);
+
+        PicksDto picks = await picksTask;
+        Dictionary<int, LivePlayerDto> live = (await liveTask).Elements.ToDictionary(player => player.Id);
+        return new GameweekResult(
+            ToLineup(picks),
+            picks.Picks.ToDictionary(pick => pick.Element, pick => ToResult(pick, live.GetValueOrDefault(pick.Element))),
+            picks.EntryHistory.EventTransfersCost,
+            picks.ActiveChip switch
+            {
+                FreeHit => "Free Hit",
+                Wildcard => "Wildcard",
+                BenchBoost => "Bench Boost",
+                TripleCaptain => "Triple Captain",
+                _ => picks.ActiveChip,
+            });
+
+        static PlayerResult ToResult(PickDto pick, LivePlayerDto? player) => new(
+            player?.Stats.TotalPoints ?? 0,
+            player?.Stats.Minutes ?? 0,
+            pick.Multiplier,
+            player?.Explain.Select(match => match.Fixture).ToHashSet() ?? []);
     }
 
     /// <summary>Loads every player's season so far, and the matches. This needs no FPL ID.</summary>
@@ -126,7 +159,10 @@ public class FplClient
                 player.ExpectedAssistsPer90))
             .ToList();
 
-        return new PlayerPool(players, new FixtureList(await fixturesTask, bootstrap.Teams));
+        return new PlayerPool(
+            players,
+            new FixtureList(await fixturesTask, bootstrap.Teams),
+            new LeagueTable(await fixturesTask, bootstrap.Teams));
     }
 
     /// <summary>Works out the league table from every result so far. This needs no FPL ID.</summary>

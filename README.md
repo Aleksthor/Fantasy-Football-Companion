@@ -12,8 +12,8 @@ Or, from a terminal: `dotnet run --project src/FplPlanner`
 
 ## Pages
 
-- **My team**: your squad for each gameweek, who each player faces, projected points for each match, planned substitutions and transfers from your shortlist, with free transfers, points hits, budget and team value.
-- **Shortlist**: players you are keeping an eye on, one list per position, with their stats, next five matches, projected points finish and your own estimate.
+- **My team**: your squad for each gameweek, who each player faces, projected points for each match, planned substitutions and transfers from your shortlist, with free transfers, points hits, budget and team value. The transfer list is sorted by projected points in the next five matches. Go back to a finished gameweek to see the points each player got.
+- **Shortlist**: players you are keeping an eye on, one list per position, with their stats, next five matches with projected points, projected points finish and your own estimate.
 - **Teams**: the league table now and where each team ends up at the same rate, next to your own final table, where you drag teams into place and type a points range.
 - **AI projections**: in the menu, not built yet.
 

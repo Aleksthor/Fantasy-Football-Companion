@@ -39,8 +39,12 @@ public record ShortlistRow(
 
     public string EstimateLabel => $"Your season total for {Name}";
 
-    public static ShortlistRow For(PlayerStats player, FixtureList fixtures, int? estimate, DateTimeOffset now)
+    public string NextPointsDetails =>
+        $"{Name}'s projected points in the next {MatchCount} matches, from your estimate, or from the same rate if you have none.";
+
+    public static ShortlistRow For(PlayerStats player, FixtureList fixtures, MatchProjections projections, int? estimate, DateTimeOffset now)
     {
+        List<Opponent> nextMatches = fixtures.GetNextMatches(player.ClubId, MatchCount, now).ToList();
         (int played, int left) = fixtures.CountMatches(player.ClubId);
         var outlook = new SeasonOutlook(player.Points, played, left);
         return new ShortlistRow(
@@ -53,11 +57,15 @@ public record ShortlistRow(
             player.Points.ToString(CultureInfo.InvariantCulture),
             player.Minutes.ToString("N0", CultureInfo.InvariantCulture),
             GetStats(player).Select(stat => stat.ToString("0.00", CultureInfo.InvariantCulture)).ToList(),
-            fixtures.GetNextMatches(player.ClubId, MatchCount, now).Select(opponent => OpponentTag.For(opponent)).ToList(),
+            nextMatches.Select(opponent => OpponentTag.For(opponent)).ToList(),
             PlayerText.Points(outlook.SameRateFinish),
             PlayerText.PerMatch(outlook.PointsPerMatch),
             $"{player.Points} points in {player.ClubName}'s {played} matches so far, {left} matches left.",
-            new EstimateInput(player.Code, outlook, estimate));
+            new EstimateInput(
+                player.Code,
+                outlook,
+                points => projections.Project(player, points).GetTotal(nextMatches),
+                estimate));
     }
 
     /// <summary>The columns that belong to a position, in the same order as <see cref="GetStats"/>.</summary>
