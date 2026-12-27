@@ -7,13 +7,17 @@
         <BooleanToVisibilityConverter x:Key="ShowWhenTrue" />
 
         <!-- Column widths, shared by the headings and the rows so that they line up. -->
-        <GridLength x:Key="ClubWidth">56</GridLength>
-        <GridLength x:Key="PriceWidth">64</GridLength>
-        <GridLength x:Key="PointsWidth">56</GridLength>
-        <GridLength x:Key="MinutesWidth">64</GridLength>
-        <GridLength x:Key="StatsWidth">144</GridLength>
-        <GridLength x:Key="MatchesWidth">310</GridLength>
-        <GridLength x:Key="RemoveWidth">32</GridLength>
+        <GridLength x:Key="ClubWidth">44</GridLength>
+        <GridLength x:Key="PriceWidth">56</GridLength>
+        <GridLength x:Key="PointsWidth">48</GridLength>
+        <GridLength x:Key="MinutesWidth">54</GridLength>
+        <GridLength x:Key="StatsWidth">120</GridLength>
+        <GridLength x:Key="MatchesWidth">274</GridLength>
+        <GridLength x:Key="RemoveWidth">28</GridLength>
+        <GridLength x:Key="ProjectionGap">6</GridLength>
+        <GridLength x:Key="ProjectionWidth">248</GridLength>
+        <GridLength x:Key="FinishWidth">52</GridLength>
+        <GridLength x:Key="PerMatchWidth">56</GridLength>
 
         <Style x:Key="Cell" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
@@ -45,51 +49,82 @@
 
         <!-- One shortlisted player. -->
         <DataTemplate x:Key="PlayerRowTemplate">
-            <Border Background="{StaticResource PanelBrush}" CornerRadius="6" Padding="12,7" Margin="0,0,0,4">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="{StaticResource ClubWidth}" />
-                        <ColumnDefinition Width="{StaticResource PriceWidth}" />
-                        <ColumnDefinition Width="{StaticResource PointsWidth}" />
-                        <ColumnDefinition Width="{StaticResource MinutesWidth}" />
-                        <ColumnDefinition Width="{StaticResource StatsWidth}" />
-                        <ColumnDefinition Width="{StaticResource MatchesWidth}" />
-                        <ColumnDefinition Width="{StaticResource RemoveWidth}" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{Binding Name}" ToolTip="{Binding FullName}" FontWeight="SemiBold"
-                               TextTrimming="CharacterEllipsis" Style="{StaticResource Cell}" />
-                    <TextBlock Grid.Column="1" Text="{Binding Club}" ToolTip="{Binding ClubName}"
-                               Style="{StaticResource Cell}" />
-                    <TextBlock Grid.Column="2" Text="{Binding Price}" Style="{StaticResource NumberCell}" />
-                    <TextBlock Grid.Column="3" Text="{Binding Points}" FontWeight="Bold"
-                               Style="{StaticResource NumberCell}" />
-                    <TextBlock Grid.Column="4" Text="{Binding Minutes}" Style="{StaticResource NumberCell}" />
-                    <ItemsControl Grid.Column="5" ItemsSource="{Binding Stats}" Style="{StaticResource HorizontalList}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding}" Width="72" Style="{StaticResource NumberCell}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <ItemsControl Grid.Column="6" ItemsSource="{Binding NextMatches}" Margin="20,0,0,0"
-                                  Style="{StaticResource HorizontalList}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Width="54" Margin="0,0,3,0" Padding="0,2" CornerRadius="4"
-                                        Background="{Binding Background}" ToolTip="{Binding Details}">
-                                    <TextBlock Text="{Binding Text}" Foreground="{Binding Foreground}" FontSize="11"
-                                               FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <Button Grid.Column="7" Content="×" Click="RemoveButton_Click" ToolTip="{Binding RemoveText}"
-                            AutomationProperties.Name="{Binding RemoveText}" Width="24" Height="24" Padding="0"
-                            HorizontalAlignment="Right" Background="Transparent" BorderThickness="0" FontSize="18"
-                            Foreground="{StaticResource SubtleTextBrush}" Cursor="Hand" />
-                </Grid>
-            </Border>
+            <Grid Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="{StaticResource ProjectionGap}" />
+                    <ColumnDefinition Width="{StaticResource ProjectionWidth}" />
+                </Grid.ColumnDefinitions>
+                <Border Background="{StaticResource PanelBrush}" CornerRadius="6" Padding="10,7">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="{StaticResource ClubWidth}" />
+                            <ColumnDefinition Width="{StaticResource PriceWidth}" />
+                            <ColumnDefinition Width="{StaticResource PointsWidth}" />
+                            <ColumnDefinition Width="{StaticResource MinutesWidth}" />
+                            <ColumnDefinition Width="{StaticResource StatsWidth}" />
+                            <ColumnDefinition Width="{StaticResource MatchesWidth}" />
+                            <ColumnDefinition Width="{StaticResource RemoveWidth}" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding Name}" ToolTip="{Binding FullName}" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" Style="{StaticResource Cell}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Club}" ToolTip="{Binding ClubName}"
+                                   Style="{StaticResource Cell}" />
+                        <TextBlock Grid.Column="2" Text="{Binding Price}" Style="{StaticResource NumberCell}" />
+                        <TextBlock Grid.Column="3" Text="{Binding Points}" FontWeight="Bold"
+                                   Style="{StaticResource NumberCell}" />
+                        <TextBlock Grid.Column="4" Text="{Binding Minutes}" Style="{StaticResource NumberCell}" />
+                        <ItemsControl Grid.Column="5" ItemsSource="{Binding Stats}" Style="{StaticResource HorizontalList}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Width="60" Style="{StaticResource NumberCell}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl Grid.Column="6" ItemsSource="{Binding NextMatches}" Margin="14,0,0,0"
+                                      Style="{StaticResource HorizontalList}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Width="50" Margin="0,0,2,0" Padding="0,2" CornerRadius="4"
+                                            Background="{Binding Background}" ToolTip="{Binding Details}">
+                                        <TextBlock Text="{Binding Text}" Foreground="{Binding Foreground}" FontSize="11"
+                                                   FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Grid.Column="7" Content="×" Click="RemoveButton_Click" ToolTip="{Binding RemoveText}"
+                                AutomationProperties.Name="{Binding RemoveText}" Width="24" Height="24" Padding="0"
+                                HorizontalAlignment="Right" Background="Transparent" BorderThickness="0" FontSize="18"
+                                Foreground="{StaticResource SubtleTextBrush}" Cursor="Hand" />
+                    </Grid>
+                </Border>
+
+                <!-- To the right of the bar: where the season ends at the same rate, and where you think it ends. -->
+                <Border Grid.Column="2" Background="{StaticResource PanelBrush}" CornerRadius="6" Padding="10,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{StaticResource FinishWidth}" />
+                            <ColumnDefinition Width="{StaticResource PerMatchWidth}" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="{StaticResource FinishWidth}" />
+                            <ColumnDefinition Width="{StaticResource PerMatchWidth}" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding SameRateFinish}" ToolTip="{Binding SameRateDetails}"
+                                   FontWeight="Bold" Style="{StaticResource NumberCell}" />
+                        <TextBlock Grid.Column="1" Text="{Binding SameRatePerMatch}" ToolTip="{Binding SameRateDetails}"
+                                   Style="{StaticResource NumberCell}" />
+                        <!-- UpdateSourceTrigger: update the points per match on every key press. -->
+                        <TextBox Grid.Column="3" MaxLength="3" Padding="2,3" FontSize="14" FontWeight="Bold"
+                                 VerticalAlignment="Center" TextAlignment="Right"
+                                 Text="{Binding Estimate.Text, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"
+                                 SourceUpdated="EstimateBox_SourceUpdated"
+                                 ToolTip="{Binding EstimateLabel}" AutomationProperties.Name="{Binding EstimateLabel}" />
+                        <TextBlock Grid.Column="4" Text="{Binding Estimate.PerMatch}" Style="{StaticResource NumberCell}" />
+                    </Grid>
+                </Border>
+            </Grid>
         </DataTemplate>
 
         <!-- One position: title, add button, headings and players. Used four times. -->
@@ -105,7 +140,7 @@
                 <TextBlock Text="No players yet." Style="{StaticResource SubtleText}"
                            Visibility="{Binding IsEmpty, Converter={StaticResource ShowWhenTrue}}" />
 
-                <Grid Margin="12,0,12,4">
+                <Grid Margin="0,0,0,4">
                     <Grid.Style>
                         <Style TargetType="Grid">
                             <Style.Triggers>
@@ -117,29 +152,61 @@
                     </Grid.Style>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="{StaticResource ClubWidth}" />
-                        <ColumnDefinition Width="{StaticResource PriceWidth}" />
-                        <ColumnDefinition Width="{StaticResource PointsWidth}" />
-                        <ColumnDefinition Width="{StaticResource MinutesWidth}" />
-                        <ColumnDefinition Width="{StaticResource StatsWidth}" />
-                        <ColumnDefinition Width="{StaticResource MatchesWidth}" />
-                        <ColumnDefinition Width="{StaticResource RemoveWidth}" />
+                        <ColumnDefinition Width="{StaticResource ProjectionGap}" />
+                        <ColumnDefinition Width="{StaticResource ProjectionWidth}" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Player" Style="{StaticResource Heading}" />
-                    <TextBlock Grid.Column="1" Text="Team" Style="{StaticResource Heading}" />
-                    <TextBlock Grid.Column="2" Text="Price" Style="{StaticResource NumberHeading}" />
-                    <TextBlock Grid.Column="3" Text="Points" Style="{StaticResource NumberHeading}" />
-                    <TextBlock Grid.Column="4" Text="Minutes" Style="{StaticResource NumberHeading}" />
-                    <ItemsControl Grid.Column="5" ItemsSource="{Binding StatHeaders}"
-                                  Style="{StaticResource HorizontalList}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Text}" ToolTip="{Binding Details}" Width="72"
-                                           Style="{StaticResource NumberHeading}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock Grid.Column="6" Text="Next 5 matches" Margin="20,0,0,0" Style="{StaticResource Heading}" />
+                    <Grid Margin="10,0" VerticalAlignment="Bottom">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="{StaticResource ClubWidth}" />
+                            <ColumnDefinition Width="{StaticResource PriceWidth}" />
+                            <ColumnDefinition Width="{StaticResource PointsWidth}" />
+                            <ColumnDefinition Width="{StaticResource MinutesWidth}" />
+                            <ColumnDefinition Width="{StaticResource StatsWidth}" />
+                            <ColumnDefinition Width="{StaticResource MatchesWidth}" />
+                            <ColumnDefinition Width="{StaticResource RemoveWidth}" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Player" Style="{StaticResource Heading}" />
+                        <TextBlock Grid.Column="1" Text="Team" Style="{StaticResource Heading}" />
+                        <TextBlock Grid.Column="2" Text="Price" Style="{StaticResource NumberHeading}" />
+                        <TextBlock Grid.Column="3" Text="Points" Style="{StaticResource NumberHeading}" />
+                        <TextBlock Grid.Column="4" Text="Minutes" Style="{StaticResource NumberHeading}" />
+                        <ItemsControl Grid.Column="5" ItemsSource="{Binding StatHeaders}"
+                                      Style="{StaticResource HorizontalList}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Text}" ToolTip="{Binding Details}" Width="60"
+                                               Style="{StaticResource NumberHeading}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Grid.Column="6" Text="Next 5 matches" Margin="14,0,0,0" Style="{StaticResource Heading}" />
+                    </Grid>
+                    <Grid Grid.Column="2" Margin="10,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{StaticResource FinishWidth}" />
+                            <ColumnDefinition Width="{StaticResource PerMatchWidth}" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="{StaticResource FinishWidth}" />
+                            <ColumnDefinition Width="{StaticResource PerMatchWidth}" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Grid.ColumnSpan="2" Text="Projected" FontWeight="SemiBold"
+                                   Margin="16,0,0,2" TextAlignment="Center" Style="{StaticResource Heading}" />
+                        <TextBlock Grid.Column="3" Grid.ColumnSpan="2" Text="My estimate" FontWeight="SemiBold"
+                                   Margin="16,0,0,2" TextAlignment="Center" Style="{StaticResource Heading}" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Finish" Style="{StaticResource NumberHeading}"
+                                   ToolTip="Points at the end of the season if the player keeps scoring at the same rate." />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="/match" Style="{StaticResource NumberHeading}"
+                                   ToolTip="Points in each remaining match at the same rate." />
+                        <TextBlock Grid.Row="1" Grid.Column="3" Text="Finish" Style="{StaticResource NumberHeading}"
+                                   ToolTip="Type how many points you think the player ends the season with." />
+                        <TextBlock Grid.Row="1" Grid.Column="4" Text="/match" Style="{StaticResource NumberHeading}"
+                                   ToolTip="Points the player needs in each remaining match to reach your estimate." />
+                    </Grid>
                 </Grid>
 
                 <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource PlayerRowTemplate}"

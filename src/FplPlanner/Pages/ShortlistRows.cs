@@ -27,23 +27,38 @@ public record ShortlistRow(
     string Points,
     string Minutes,
     IReadOnlyList<string> Stats,
-    IReadOnlyList<OpponentTag> NextMatches)
+    IReadOnlyList<OpponentTag> NextMatches,
+    string SameRateFinish,
+    string SameRatePerMatch,
+    string SameRateDetails,
+    EstimateInput Estimate)
 {
     public const int MatchCount = 5;
 
     public string RemoveText => $"Remove {Name} from the shortlist";
 
-    public static ShortlistRow For(PlayerStats player, FixtureList fixtures, DateTimeOffset now) => new(
-        player.Code,
-        player.Name,
-        player.FullName,
-        player.Club,
-        player.ClubName,
-        PlayerText.Money(player.Price),
-        player.Points.ToString(CultureInfo.InvariantCulture),
-        player.Minutes.ToString("N0", CultureInfo.InvariantCulture),
-        GetStats(player).Select(stat => stat.ToString("0.00", CultureInfo.InvariantCulture)).ToList(),
-        fixtures.GetNextMatches(player.ClubId, MatchCount, now).Select(OpponentTag.For).ToList());
+    public string EstimateLabel => $"Your season total for {Name}";
+
+    public static ShortlistRow For(PlayerStats player, FixtureList fixtures, int? estimate, DateTimeOffset now)
+    {
+        (int played, int left) = fixtures.CountMatches(player.ClubId);
+        var outlook = new SeasonOutlook(player.Points, played, left);
+        return new ShortlistRow(
+            player.Code,
+            player.Name,
+            player.FullName,
+            player.Club,
+            player.ClubName,
+            PlayerText.Money(player.Price),
+            player.Points.ToString(CultureInfo.InvariantCulture),
+            player.Minutes.ToString("N0", CultureInfo.InvariantCulture),
+            GetStats(player).Select(stat => stat.ToString("0.00", CultureInfo.InvariantCulture)).ToList(),
+            fixtures.GetNextMatches(player.ClubId, MatchCount, now).Select(OpponentTag.For).ToList(),
+            PlayerText.Points(outlook.SameRateFinish),
+            PlayerText.PerMatch(outlook.PointsPerMatch),
+            $"{player.Points} points in {player.ClubName}'s {played} matches so far, {left} matches left.",
+            new EstimateInput(player.Code, outlook, estimate));
+    }
 
     /// <summary>The columns that belong to a position, in the same order as <see cref="GetStats"/>.</summary>
     public static IReadOnlyList<StatHeader> GetStatHeaders(PlayerPosition position) => position switch
@@ -78,6 +93,14 @@ public record PickerRow(
 
 public static class PlayerText
 {
+    private const string Unknown = "-";
+
+    public static string Points(double? points) =>
+        points?.ToString("0", CultureInfo.InvariantCulture) ?? Unknown;
+
+    public static string PerMatch(double? points) =>
+        points?.ToString("0.0", CultureInfo.InvariantCulture) ?? Unknown;
+
     /// <summary>An amount in millions, such as "£7.5m" or "-£0.5m".</summary>
     public static string Money(decimal millions) =>
         string.Create(CultureInfo.InvariantCulture, $"{(millions < 0 ? "-" : "")}£{Math.Abs(millions):0.0}m");

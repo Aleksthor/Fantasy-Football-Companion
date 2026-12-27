@@ -8,7 +8,10 @@ public class FixtureList
 {
     private readonly ILookup<(int Club, int Gameweek), Opponent> _opponents;
 
-    public FixtureList(IEnumerable<FixtureDto> fixtures, IEnumerable<ClubDto> clubs)
+    // For each club, one true or false per match in the season: has it been played?
+    private readonly ILookup<int, bool> _isPlayed;
+
+    public FixtureList(IReadOnlyCollection<FixtureDto> fixtures, IEnumerable<ClubDto> clubs)
     {
         Dictionary<int, ClubDto> clubsById = clubs.ToDictionary(club => club.Id);
 
@@ -22,6 +25,11 @@ public class FixtureList
                 (Key: (match.TeamA, match.Event!.Value), Opponent: See(match.TeamH, false, match.TeamADifficulty, match)),
             })
             .ToLookup(item => item.Key, item => item.Opponent);
+
+        // Unlike above, postponed matches without a gameweek count here: they are still to be played.
+        _isPlayed = fixtures
+            .SelectMany(match => new[] { (Club: match.TeamH, match.FinishedProvisional), (Club: match.TeamA, match.FinishedProvisional) })
+            .ToLookup(item => item.Club, item => item.FinishedProvisional);
 
         Opponent See(int club, bool isHome, int difficulty, FixtureDto match) =>
             new(clubsById[club].Name, clubsById[club].ShortName, isHome, difficulty, match.KickoffTime);
@@ -37,6 +45,13 @@ public class FixtureList
         .Where(opponent => opponent.Kickoff > now)
         .OrderBy(opponent => opponent.Kickoff)
         .Take(count);
+
+    /// <summary>How many matches the club has played this season, and how many are left.</summary>
+    public (int Played, int Left) CountMatches(int clubId)
+    {
+        int played = _isPlayed[clubId].Count(isPlayed => isPlayed);
+        return (played, _isPlayed[clubId].Count() - played);
+    }
 
     /// <summary>Usually one opponent, two in a double gameweek, and none in a blank gameweek.</summary>
     public IEnumerable<Opponent> GetOpponents(int clubId, int gameweek) => _opponents[(clubId, gameweek)];
