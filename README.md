@@ -9,3 +9,10 @@ A Windows desktop app for planning a Fantasy Premier League team. Built with C#,
 3. Press **F5**.
 
 Or, from a terminal: `dotnet run --project src/FplPlanner`
+
+## Pages
+
+- **My team**: your squad for each gameweek, who each player faces, planned substitutions and team value.
+- **Shortlist**, **Teams** and **AI projections**: in the menu, not built yet.
+
+Your FPL ID and planned substitutions are saved in `%AppData%\FplPlanner`.
