@@ -1,7 +1,8 @@
 <UserControl x:Class="FplPlanner.Pages.MyTeamPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Loaded="Page_Loaded">
+             Loaded="Page_Loaded"
+             IsVisibleChanged="Page_IsVisibleChanged">
 
     <UserControl.Resources>
         <!-- How one player looks. Used once for every PlayerCard in a row. -->
@@ -9,7 +10,7 @@
             <Button Click="PlayerCard_Click" IsEnabled="{Binding CanClick}" Cursor="Hand">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Card" Width="128" Margin="6,4" Padding="6" CornerRadius="8"
+                        <Border x:Name="Card" Width="120" Margin="5,4" Padding="6" CornerRadius="8"
                                 Background="{StaticResource PanelBrush}" BorderThickness="2" BorderBrush="Transparent">
                             <StackPanel>
                                 <TextBlock Text="{Binding Name}" Foreground="{StaticResource TextBrush}"
@@ -86,6 +87,84 @@
             <Setter Property="FontSize" Value="18" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
+        <!-- One player in the transfer panel: name, price, what it does to the bank, and the next matches. -->
+        <DataTemplate x:Key="TransferRowContent">
+            <Border x:Name="Row" Background="{StaticResource PanelBrush}" CornerRadius="6" Padding="8,6" BorderThickness="1"
+                    BorderBrush="Transparent">
+                <StackPanel>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Price}" Foreground="{StaticResource TextBrush}"
+                                   FontSize="14" FontWeight="SemiBold" />
+                        <TextBlock Foreground="{StaticResource TextBrush}" FontSize="14" TextTrimming="CharacterEllipsis">
+                            <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" />
+                            <Run Text="{Binding Club, Mode=OneWay}" Foreground="{StaticResource SubtleTextBrush}"
+                                 FontSize="12" />
+                        </TextBlock>
+                    </DockPanel>
+                    <TextBlock x:Name="Note" Text="{Binding Note}" Foreground="{StaticResource SubtleTextBrush}"
+                               FontSize="12" />
+                    <ItemsControl ItemsSource="{Binding NextMatches}" Focusable="False" Margin="0,4,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Width="48" Margin="0,0,2,0" Padding="0,2" CornerRadius="4"
+                                        Background="{Binding Background}" ToolTip="{Binding Details}">
+                                    <TextBlock Text="{Binding Text}" Foreground="{Binding Foreground}" FontSize="10.5"
+                                               FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Note}" Value="">
+                    <Setter TargetName="Note" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                    <Setter TargetName="Note" Property="Foreground" Value="{StaticResource WarningBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsBlocked}" Value="True">
+                    <Setter TargetName="Row" Property="Opacity" Value="0.5" />
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding CanClick}" Value="True" />
+                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Row" Property="Background" Value="#40FFFFFF" />
+                </MultiDataTrigger>
+                <DataTrigger Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=Button}, FallbackValue=False}"
+                             Value="True">
+                    <Setter TargetName="Row" Property="BorderBrush" Value="White" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- The shortlisted players of one position. Each one is a button. -->
+        <DataTemplate x:Key="TransferSectionTemplate">
+            <StackPanel Margin="0,0,4,8">
+                <TextBlock Text="{Binding Title}" Style="{StaticResource ValueLabel}" Margin="0,0,0,4" />
+                <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Click="TransferRow_Click" IsEnabled="{Binding CanClick}" Cursor="Hand" Margin="0,0,0,4"
+                                    Content="{Binding}" ContentTemplate="{StaticResource TransferRowContent}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <ContentPresenter />
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
     </UserControl.Resources>
 
     <!-- Four rows: the ID bar, the profile, the gameweek switcher,
@@ -112,11 +191,11 @@
         <DockPanel x:Name="ProfilePanel" Grid.Row="1" Margin="0,16,0,0" Visibility="Collapsed">
             <StackPanel x:Name="ValuePanel" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <StackPanel Margin="24,0,0,0"
-                            ToolTip="What your 15 players cost today, plus the bank. The same number FPL shows.">
+                            ToolTip="What your 15 players cost today, plus the bank, after the transfers planned up to this gameweek.">
                     <TextBlock Text="Team value" Style="{StaticResource ValueLabel}" />
                     <TextBlock x:Name="TeamValueText" Style="{StaticResource ValueNumber}" />
                 </StackPanel>
-                <StackPanel Margin="24,0,0,0" ToolTip="Money you have not spent on players.">
+                <StackPanel Margin="24,0,0,0" ToolTip="Money left after the transfers planned up to this gameweek, at today's prices.">
                     <TextBlock Text="In the bank" Style="{StaticResource ValueLabel}" />
                     <TextBlock x:Name="BankText" Style="{StaticResource ValueNumber}" />
                 </StackPanel>
@@ -147,21 +226,77 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0" MinHeight="26">
                 <TextBlock x:Name="HintText" Style="{StaticResource SubtleText}" VerticalAlignment="Center" />
                 <Button x:Name="ResetButton" Content="Undo changes" Click="ResetButton_Click" Margin="12,0,0,0"
-                        Padding="10,2" ToolTip="Forget the substitutions you made in this gameweek." />
+                        Padding="10,2" ToolTip="Forget the substitutions and transfers you made in this gameweek." />
             </StackPanel>
         </StackPanel>
 
-        <ScrollViewer x:Name="SquadPanel" Grid.Row="3" Margin="0,8,0,0" Visibility="Collapsed"
-                      VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <ItemsControl x:Name="GoalkeeperRow" Style="{StaticResource PlayerRow}" />
-                <ItemsControl x:Name="DefenderRow" Style="{StaticResource PlayerRow}" />
-                <ItemsControl x:Name="MidfielderRow" Style="{StaticResource PlayerRow}" />
-                <ItemsControl x:Name="ForwardRow" Style="{StaticResource PlayerRow}" />
-                <TextBlock Text="Bench" Margin="0,8,0,0" Foreground="{StaticResource TextBrush}" FontSize="16"
-                           HorizontalAlignment="Center" />
-                <ItemsControl x:Name="BenchRow" Style="{StaticResource PlayerRow}" />
-            </StackPanel>
-        </ScrollViewer>
+        <!-- The team, with the transfer panel to its right. -->
+        <DockPanel x:Name="SquadPanel" Grid.Row="3" Margin="0,8,0,0" Visibility="Collapsed">
+            <Border x:Name="TransferPanel" DockPanel.Dock="Right" Width="320" Margin="16,0,0,0" Padding="12,10,4,10"
+                    CornerRadius="8" Background="#33000000">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,8,8">
+                        <TextBlock Text="Transfers" Foreground="{StaticResource TextBrush}" FontSize="18"
+                                   FontWeight="SemiBold" />
+                        <TextBlock x:Name="FreeTransfersText" Style="{StaticResource SubtleText}"
+                                   ToolTip="Worked out from your transfer history. FPL adds one each gameweek, and you can save up to five." />
+                        <TextBlock x:Name="HitText" Foreground="{StaticResource WarningBrush}" FontSize="14"
+                                   FontWeight="SemiBold"
+                                   ToolTip="Each transfer beyond your free ones costs 4 points." />
+                        <TextBlock x:Name="BudgetText" Foreground="{StaticResource WarningBrush}" FontSize="14"
+                                   FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <ScrollViewer MaxHeight="144" Margin="0,4,0,0" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="PlannedTransferList" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,2">
+                                            <Button DockPanel.Dock="Right" Content="×" Click="UndoTransferButton_Click"
+                                                    ToolTip="{Binding UndoText}" AutomationProperties.Name="{Binding UndoText}"
+                                                    Width="24" Height="24" Padding="0" Background="Transparent"
+                                                    BorderThickness="0" FontSize="18" Cursor="Hand"
+                                                    Foreground="{StaticResource SubtleTextBrush}" />
+                                            <TextBlock Foreground="{StaticResource TextBrush}" FontSize="13"
+                                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding Prices}">
+                                                <Run Text="{Binding OutName, Mode=OneWay}" />
+                                                <Run Text="→" Foreground="{StaticResource AccentBrush}" />
+                                                <Run Text="{Binding InName, Mode=OneWay}" FontWeight="SemiBold" />
+                                            </TextBlock>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+
+                    <!-- The player being sold, so that you can compare their matches with the ones below. -->
+                    <StackPanel x:Name="SellingPanel" DockPanel.Dock="Top" Margin="0,0,8,8">
+                        <TextBlock Text="Sell" Style="{StaticResource ValueLabel}" Margin="0,0,0,4" />
+                        <ContentControl x:Name="SellingRow" ContentTemplate="{StaticResource TransferRowContent}"
+                                        Focusable="False" />
+                    </StackPanel>
+
+                    <TextBlock x:Name="ShortlistHintText" DockPanel.Dock="Top" Margin="0,0,8,8"
+                               Style="{StaticResource ValueLabel}" />
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="TransferList" ItemTemplate="{StaticResource TransferSectionTemplate}"
+                                      Focusable="False" />
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <ItemsControl x:Name="GoalkeeperRow" Style="{StaticResource PlayerRow}" />
+                    <ItemsControl x:Name="DefenderRow" Style="{StaticResource PlayerRow}" />
+                    <ItemsControl x:Name="MidfielderRow" Style="{StaticResource PlayerRow}" />
+                    <ItemsControl x:Name="ForwardRow" Style="{StaticResource PlayerRow}" />
+                    <TextBlock Text="Bench" Margin="0,8,0,0" Foreground="{StaticResource TextBrush}" FontSize="16"
+                               HorizontalAlignment="Center" />
+                    <ItemsControl x:Name="BenchRow" Style="{StaticResource PlayerRow}" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
     </Grid>
 </UserControl>

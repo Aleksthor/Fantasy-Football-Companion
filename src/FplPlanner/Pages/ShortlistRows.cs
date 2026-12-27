@@ -29,7 +29,7 @@ public record ShortlistRow(
     IReadOnlyList<string> Stats,
     IReadOnlyList<OpponentTag> NextMatches)
 {
-    private const int MatchCount = 5;
+    public const int MatchCount = 5;
 
     public string RemoveText => $"Remove {Name} from the shortlist";
 
@@ -39,7 +39,7 @@ public record ShortlistRow(
         player.FullName,
         player.Club,
         player.ClubName,
-        PlayerText.Price(player),
+        PlayerText.Money(player.Price),
         player.Points.ToString(CultureInfo.InvariantCulture),
         player.Minutes.ToString("N0", CultureInfo.InvariantCulture),
         GetStats(player).Select(stat => stat.ToString("0.00", CultureInfo.InvariantCulture)).ToList(),
@@ -73,11 +73,12 @@ public record PickerRow(
     int PlayerCode, string Name, string FullName, string Club, string ClubName, string Price, int Points, bool CanAdd)
 {
     public static PickerRow For(PlayerStats player, bool canAdd) => new(
-        player.Code, player.Name, player.FullName, player.Club, player.ClubName, PlayerText.Price(player), player.Points, canAdd);
+        player.Code, player.Name, player.FullName, player.Club, player.ClubName, PlayerText.Money(player.Price), player.Points, canAdd);
 }
 
 public static class PlayerText
 {
-    public static string Price(PlayerStats player) =>
-        string.Create(CultureInfo.InvariantCulture, $"£{player.Price:0.0}m");
+    /// <summary>An amount in millions, such as "£7.5m" or "-£0.5m".</summary>
+    public static string Money(decimal millions) =>
+        string.Create(CultureInfo.InvariantCulture, $"{(millions < 0 ? "-" : "")}£{Math.Abs(millions):0.0}m");
 }

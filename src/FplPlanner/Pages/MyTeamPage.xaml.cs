@@ -1,8 +1,8 @@
-using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace FplPlanner.Pages;
 
@@ -58,9 +58,41 @@ public partial class MyTeamPage : UserControl
 
     private void ResetButton_Click(object sender, RoutedEventArgs e)
     {
-        _season!.Plan.Reset(_gameweek);
+        ApplyTransferChange(_season!.Plan.Reset(_gameweek));
+    }
+
+    // Players may have been added to or removed from the shortlist while another page was open.
+    private void Page_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (IsVisible && _season is not null)
+        {
+            ShowTransfers();
+        }
+    }
+
+    private void TransferRow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedPlayerId is int selling)
+        {
+            int buying = ((TransferRow)((Button)sender).DataContext).PlayerId;
+            ApplyTransferChange(_season!.Plan.Transfer(_gameweek, selling, buying));
+        }
+    }
+
+    private void UndoTransferButton_Click(object sender, RoutedEventArgs e)
+    {
+        PlannedTransfer transfer = ((PlannedTransferRow)((Button)sender).DataContext).Transfer;
+        ApplyTransferChange(_season!.Plan.UndoTransfer(_gameweek, transfer));
+    }
+
+    private void ApplyTransferChange(IReadOnlyList<PlannedTransfer> removed)
+    {
         _selectedPlayerId = null;
-        SavePlan();
+        if (SavePlan())
+        {
+            StatusText.Text = DescribeRemoved(removed);
+        }
+
         ShowGameweek();
     }
 
@@ -113,11 +145,15 @@ public partial class MyTeamPage : UserControl
                 return;
             }
 
-            season.Plan.Restore(AppFiles.Load<Dictionary<int, Lineup>>(PlanFileName(fplId)));
+            IReadOnlyList<PlannedTransfer> removed = season.Plan.Restore(
+                AppFiles.Load<Dictionary<int, Lineup>>(PlanFileName(fplId)),
+                AppFiles.Load<Dictionary<int, List<PlannedTransfer>>>(TransfersFileName(fplId)));
             _season = season;
             _loadedFplId = fplId;
-            StatusText.Text = "";
-            ShowValue(season.Plan);
+            if (removed.Count == 0 || SavePlan())
+            {
+                StatusText.Text = DescribeRemoved(removed);
+            }
 
             // Open on the gameweek that comes next, because that is the one to plan.
             GoToGameweek(season.Plan.CurrentGameweek + 1);
@@ -139,18 +175,30 @@ public partial class MyTeamPage : UserControl
     // Each FPL ID has its own plan, so looking at a friend's team does not touch yours.
     private static string PlanFileName(int fplId) => $"plan-{fplId}.json";
 
-    private void SavePlan()
+    private static string TransfersFileName(int fplId) => $"transfers-{fplId}.json";
+
+    private bool SavePlan()
     {
         try
         {
             AppFiles.Save(PlanFileName(_loadedFplId), _season!.Plan.Changes);
+            AppFiles.Save(TransfersFileName(_loadedFplId), _season.Plan.Transfers);
             StatusText.Text = "";
+            return true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             StatusText.Text = $"Could not save your plan: {error.Message}";
+            return false;
         }
     }
+
+    private string DescribeRemoved(IReadOnlyList<PlannedTransfer> removed) => removed.Count == 0
+        ? ""
+        : "Cancelled planned transfers that no longer fit: "
+            + string.Join(", ", removed.Select(item => $"{NameOf(item.OutId)} → {NameOf(item.InId)}")) + ".";
+
+    private string NameOf(int playerId) => _season!.Plan.FindPlayer(playerId)?.Name ?? "unknown player";
 
     private void ShowProfile(EntryDto profile)
     {
@@ -163,12 +211,12 @@ public partial class MyTeamPage : UserControl
 
     private void ShowValue(TeamPlan plan)
     {
-        TeamValueText.Text = Money(plan.TeamValue);
-        BankText.Text = Money(plan.Bank);
-        SellingValueText.Text = Money(plan.SellingValue);
+        decimal bank = plan.GetBank(_gameweek);
+        TeamValueText.Text = PlayerText.Money(plan.GetTeamValue(_gameweek));
+        BankText.Text = PlayerText.Money(bank);
+        BankText.Foreground = (Brush)FindResource(bank < 0 ? "WarningBrush" : "TextBrush");
+        SellingValueText.Text = PlayerText.Money(plan.GetSellingValue(_gameweek));
         ValuePanel.Visibility = Visibility.Visible;
-
-        static string Money(decimal millions) => string.Create(CultureInfo.InvariantCulture, $"£{millions:0.0}m");
     }
 
     private void GoToGameweek(int gameweek)
@@ -195,6 +243,10 @@ public partial class MyTeamPage : UserControl
         ResetButton.Visibility = plan.HasChanges(_gameweek) ? Visibility.Visible : Visibility.Collapsed;
         HintText.Text = GetHint(isLocked);
 
+        ShowValue(plan);
+        ShowTransfers();
+
+        HashSet<int> arrivals = plan.GetTransfers(_gameweek).Select(transfer => transfer.InId).ToHashSet();
         List<PlayerCard> starters = lineup.Starters.Select(MakeCard).ToList();
         GoalkeeperRow.ItemsSource = StartersIn(PlayerPosition.Goalkeeper);
         DefenderRow.ItemsSource = StartersIn(PlayerPosition.Defender);
@@ -218,10 +270,16 @@ public partial class MyTeamPage : UserControl
                 player.Name,
                 player.Club,
                 player.Price,
-                playerId == lineup.CaptainId ? "C" : playerId == lineup.ViceCaptainId ? "V" : "",
+                GetBadge(playerId),
                 opponents.Count > 0 ? opponents : [OpponentTag.NoMatch],
                 GetState(playerId),
                 CanClick: !isLocked);
+        }
+
+        string GetBadge(int playerId)
+        {
+            string armband = playerId == lineup.CaptainId ? "C" : playerId == lineup.ViceCaptainId ? "V" : "";
+            return arrivals.Contains(playerId) ? $"{armband} NEW".Trim() : armband;
         }
 
         CardState GetState(int playerId) => _selectedPlayerId switch
@@ -230,6 +288,125 @@ public partial class MyTeamPage : UserControl
             int selected when selected == playerId => CardState.Selected,
             int selected when plan.CanSwap(_gameweek, selected, playerId) => CardState.Target,
             _ => CardState.Dimmed,
+        };
+    }
+
+    /// <summary>Redraws the panel on the right: what is planned, what it costs, and who can be bought.</summary>
+    private void ShowTransfers()
+    {
+        TeamPlan plan = _season!.Plan;
+        if (plan.IsLocked(_gameweek))
+        {
+            TransferPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        TransferPanel.Visibility = Visibility.Visible;
+        IReadOnlyList<PlannedTransfer> planned = plan.GetTransfers(_gameweek);
+        FreeTransfersText.Text = $"{planned.Count} planned, {plan.GetFreeTransfers(_gameweek)} free";
+
+        int hit = plan.GetHit(_gameweek);
+        SetOptionalText(HitText, hit > 0 ? $"Points hit: -{hit}" : "");
+        SetOptionalText(BudgetText, GetBudgetWarning());
+
+        PlannedTransferList.ItemsSource = planned
+            .Select(transfer => new PlannedTransferRow(
+                transfer,
+                NameOf(transfer.OutId),
+                NameOf(transfer.InId),
+                $"Sell for {PlayerText.Money(plan.GetSellingPrice(_gameweek - 1, transfer.OutId))}, "
+                    + $"buy for {PlayerText.Money(plan.GetPlayer(transfer.InId).Price)}"))
+            .ToList();
+
+        // Show the matches from the gameweek on screen onwards, not from today.
+        DateTimeOffset from = _season.Deadlines.GetValueOrDefault(_gameweek, DateTimeOffset.Now);
+        SquadPlayer? selling = _selectedPlayerId is int id ? plan.GetPlayer(id) : null;
+        SellingPanel.Visibility = selling is null ? Visibility.Collapsed : Visibility.Visible;
+        SellingRow.Content = selling is null ? null : MakeSellingRow(selling);
+
+        List<TransferSection> sections = plan.AllPlayers
+            .Where(player => Shortlist.Current.PlayerCodes.Contains(player.Code))
+            .Where(player => selling is null || player.Position == selling.Position)
+            .OrderByDescending(player => player.Points)
+            .ThenByDescending(player => player.Price)
+            .GroupBy(player => player.Position)
+            .OrderBy(group => group.Key)
+            .Select(group => new TransferSection(PositionTitle(group.Key), group.Select(MakeRow).ToList()))
+            .ToList();
+        TransferList.ItemsSource = sections;
+
+        ShortlistHintText.Text = (sections.Count, selling) switch
+        {
+            (0, null) => "Your shortlist is empty. Add players on the Shortlist page.",
+            (0, _) => "Nobody in this position is on your shortlist. Add players on the Shortlist page.",
+            (_, null) => "Click a player in your team to sell them for one of these.",
+            _ => "Buy from your shortlist",
+        };
+
+        TransferRow MakeSellingRow(SquadPlayer player) => new(
+            player.Id,
+            player.Name,
+            player.Club,
+            PlayerText.Money(plan.GetSellingPrice(_gameweek, player.Id)),
+            "",
+            IsWarning: false,
+            CanClick: false,
+            IsBlocked: false,
+            GetNextMatches(player));
+
+        TransferRow MakeRow(SquadPlayer player)
+        {
+            TransferProblem problem =
+                selling is null ? TransferProblem.None : plan.GetTransferProblem(_gameweek, selling.Id, player.Id);
+            bool isPossible = selling is not null && problem == TransferProblem.None;
+            decimal bankAfter = isPossible ? plan.GetBankAfter(_gameweek, selling!.Id, player.Id) : 0;
+            string note = problem switch
+            {
+                TransferProblem.AlreadyOwned => "Already in your team",
+                TransferProblem.LeftTheLeague => "Has left the league",
+                TransferProblem.TooManyFromClub => $"You already have 3 players from {player.Club}",
+                TransferProblem.NotAllowed => "Not allowed",
+                _ when !isPossible => "",
+                _ when bankAfter < 0 => $"Too expensive by {PlayerText.Money(-bankAfter)}",
+                _ => $"Leaves {PlayerText.Money(bankAfter)} in the bank",
+            };
+            return new TransferRow(
+                player.Id,
+                player.Name,
+                player.Club,
+                PlayerText.Money(player.Price),
+                note,
+                IsWarning: bankAfter < 0,
+                CanClick: isPossible,
+                IsBlocked: problem != TransferProblem.None,
+                GetNextMatches(player));
+        }
+
+        List<OpponentTag> GetNextMatches(SquadPlayer player) => _season.Fixtures
+            .GetNextMatches(player.ClubId, ShortlistRow.MatchCount, from)
+            .Select(OpponentTag.For)
+            .ToList();
+
+        string GetBudgetWarning()
+        {
+            decimal bank = plan.GetBank(_gameweek);
+            return bank < 0 ? $"Over budget by {PlayerText.Money(-bank)}"
+                : plan.FindFirstOverBudget() is int gameweek ? $"Over budget in gameweek {gameweek}"
+                : "";
+        }
+
+        static void SetOptionalText(TextBlock block, string text)
+        {
+            block.Text = text;
+            block.Visibility = text == "" ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        static string PositionTitle(PlayerPosition position) => position switch
+        {
+            PlayerPosition.Goalkeeper => "Goalkeepers",
+            PlayerPosition.Defender => "Defenders",
+            PlayerPosition.Midfielder => "Midfielders",
+            _ => "Attackers",
         };
     }
 
@@ -244,9 +421,9 @@ public partial class MyTeamPage : UserControl
 
         if (_selectedPlayerId is int selected)
         {
-            return $"Click a green player to swap with {_season!.Plan.GetPlayer(selected).Name}.";
+            return $"Click a green player to swap with {NameOf(selected)}, or pick a replacement on the right.";
         }
 
-        return "Click two players to swap them. Changes carry on into later gameweeks.";
+        return "Click a player to swap or sell them. Changes carry on into later gameweeks.";
     }
 }

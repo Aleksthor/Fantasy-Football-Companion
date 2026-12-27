@@ -17,7 +17,7 @@ public partial class ShortlistPage : UserControl
     ];
 
     private readonly FplClient _fpl = new(new HttpClient());
-    private readonly Shortlist _shortlist = Shortlist.Load();
+    private readonly Shortlist _shortlist = Shortlist.Current;
 
     // Null until the first download has finished.
     private PlayerPool? _pool;
