@@ -71,9 +71,13 @@ public record ClubDto(int Id, string Name, string ShortName);
 
 public record GameweekDto(int Id, DateTimeOffset DeadlineTime);
 
-/// <summary>From fixtures/ : one match. Event is null while a postponed match has no gameweek.</summary>
+/// <summary>
+/// From fixtures/ : one match. Event is null while a postponed match has no gameweek.
+/// FinishedProvisional turns true at full time, a while before FPL confirms the bonus points.
+/// </summary>
 public record FixtureDto(
     int? Event,
+    bool FinishedProvisional,
     DateTimeOffset? KickoffTime,
     int TeamH,
     int TeamA,

@@ -9,9 +9,12 @@ public class Shortlist
     public static Shortlist Current { get; } = AppFiles.Load<Shortlist>(FileName);
 
     /// <summary>
-    /// FPL's player codes. Only these are saved: prices, points and the rest are downloaded fresh each time.
+    /// FPL's player codes. Prices, points and the rest are not saved: they are downloaded fresh each time.
     /// </summary>
     public HashSet<int> PlayerCodes { get; set; } = [];
+
+    /// <summary>Your own guess at a player's points total at the end of the season, by player code.</summary>
+    public Dictionary<int, int> Estimates { get; set; } = [];
 
     public void Save() => AppFiles.Save(FileName, this);
 }

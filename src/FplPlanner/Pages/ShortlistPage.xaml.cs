@@ -3,6 +3,7 @@ using System.IO;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 
 namespace FplPlanner.Pages;
 
@@ -54,9 +55,27 @@ public partial class ShortlistPage : UserControl
 
     private void RemoveButton_Click(object sender, RoutedEventArgs e)
     {
-        _shortlist.PlayerCodes.Remove(((ShortlistRow)((Button)sender).DataContext).PlayerCode);
+        int playerCode = ((ShortlistRow)((Button)sender).DataContext).PlayerCode;
+        _shortlist.PlayerCodes.Remove(playerCode);
+        _shortlist.Estimates.Remove(playerCode);
         SaveShortlist();
         ShowSections();
+    }
+
+    // Runs on every key press, after the typed text has reached EstimateInput.Text.
+    private void EstimateBox_SourceUpdated(object sender, DataTransferEventArgs e)
+    {
+        var estimate = ((ShortlistRow)((TextBox)sender).DataContext).Estimate;
+        if (estimate.Points is int points)
+        {
+            _shortlist.Estimates[estimate.PlayerCode] = points;
+        }
+        else
+        {
+            _shortlist.Estimates.Remove(estimate.PlayerCode);
+        }
+
+        SaveShortlist();
     }
 
     private void PickerRow_Click(object sender, RoutedEventArgs e)
@@ -126,8 +145,14 @@ public partial class ShortlistPage : UserControl
                 item.Title,
                 item.AddText,
                 ShortlistRow.GetStatHeaders(item.Position),
-                players[item.Position].Select(player => ShortlistRow.For(player, _pool.Fixtures, now)).ToList()))
+                players[item.Position].Select(player => CreateRow(player)).ToList()))
             .ToList();
+
+        ShortlistRow CreateRow(PlayerStats player)
+        {
+            int? estimate = _shortlist.Estimates.TryGetValue(player.Code, out int points) ? points : null;
+            return ShortlistRow.For(player, _pool.Fixtures, estimate, now);
+        }
     }
 
     private void ShowPickerRows()
