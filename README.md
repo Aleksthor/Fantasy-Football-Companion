@@ -13,6 +13,7 @@ Or, from a terminal: `dotnet run --project src/FplPlanner`
 ## Pages
 
 - **My team**: your squad for each gameweek, who each player faces, planned substitutions and team value.
-- **Shortlist**, **Teams** and **AI projections**: in the menu, not built yet.
+- **Shortlist**: players you are keeping an eye on, one list per position, with their stats and next five matches.
+- **Teams** and **AI projections**: in the menu, not built yet.
 
-Your FPL ID and planned substitutions are saved in `%AppData%\FplPlanner`.
+Your FPL ID, planned substitutions and shortlist are saved in `%AppData%\FplPlanner`.

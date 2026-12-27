@@ -27,6 +27,17 @@ public class FixtureList
             new(clubsById[club].Name, clubsById[club].ShortName, isHome, difficulty, match.KickoffTime);
     }
 
+    /// <summary>
+    /// The club's next matches that have not kicked off yet, soonest first. These are matches, not
+    /// gameweeks: a double gameweek counts as two, and a blank gameweek is skipped.
+    /// </summary>
+    public IEnumerable<Opponent> GetNextMatches(int clubId, int count, DateTimeOffset now) => _opponents
+        .Where(group => group.Key.Club == clubId)
+        .SelectMany(group => group)
+        .Where(opponent => opponent.Kickoff > now)
+        .OrderBy(opponent => opponent.Kickoff)
+        .Take(count);
+
     /// <summary>Usually one opponent, two in a double gameweek, and none in a blank gameweek.</summary>
     public IEnumerable<Opponent> GetOpponents(int clubId, int gameweek) => _opponents[(clubId, gameweek)];
 }

@@ -5,7 +5,7 @@
         xmlns:pages="clr-namespace:FplPlanner.Pages"
         Title="FPL Planner"
         Width="1280" Height="860"
-        MinWidth="960" MinHeight="600"
+        MinWidth="1080" MinHeight="600"
         WindowStartupLocation="CenterScreen">
 
     <Window.Resources>

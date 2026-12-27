@@ -15,6 +15,9 @@ public record SeasonData(
     FixtureList Fixtures,
     IReadOnlyDictionary<int, DateTimeOffset> Deadlines);
 
+/// <summary>Everything the Shortlist page needs.</summary>
+public record PlayerPool(IReadOnlyList<PlayerStats> Players, FixtureList Fixtures);
+
 /// <summary>Downloads data from the public FPL API. It knows nothing about the window.</summary>
 public class FplClient
 {
@@ -52,8 +55,8 @@ public class FplClient
 
         // Start every download first, then wait for each, so that they run at the same time.
         Task<PicksDto> picksTask = GetPicksAsync(profile.Id, gameweek);
-        Task<BootstrapDto> bootstrapTask = GetAsync<BootstrapDto>("bootstrap-static/", "FPL's player list was not found.");
-        Task<List<FixtureDto>> fixturesTask = GetAsync<List<FixtureDto>>("fixtures/", "FPL's fixture list was not found.");
+        Task<BootstrapDto> bootstrapTask = GetBootstrapAsync();
+        Task<List<FixtureDto>> fixturesTask = GetFixturesAsync();
         Task<List<TransferDto>> transfersTask =
             GetAsync<List<TransferDto>>($"entry/{profile.Id}/transfers/", "FPL has no transfers for this team.");
         Task<HistoryDto> historyTask =
@@ -90,6 +93,43 @@ public class FplClient
             new FixtureList(await fixturesTask, bootstrap.Teams),
             bootstrap.Events.ToDictionary(item => item.Id, item => item.DeadlineTime));
     }
+
+    /// <summary>Loads every player's season so far, and the matches. This needs no FPL ID.</summary>
+    public async Task<PlayerPool> GetPlayerPoolAsync()
+    {
+        Task<BootstrapDto> bootstrapTask = GetBootstrapAsync();
+        Task<List<FixtureDto>> fixturesTask = GetFixturesAsync();
+        await Task.WhenAll(bootstrapTask, fixturesTask);
+
+        BootstrapDto bootstrap = await bootstrapTask;
+        Dictionary<int, ClubDto> clubs = bootstrap.Teams.ToDictionary(club => club.Id);
+        List<PlayerStats> players = bootstrap.Elements
+            .Select(player => new PlayerStats(
+                player.Code,
+                player.WebName,
+                $"{player.FirstName} {player.SecondName}",
+                player.Team,
+                clubs[player.Team].ShortName,
+                clubs[player.Team].Name,
+                (PlayerPosition)player.ElementType,
+                player.CanSelect,
+                ToMillions(player.NowCost),
+                player.TotalPoints,
+                player.Minutes,
+                player.SavesPer90,
+                player.DefensiveContributionPer90,
+                player.ExpectedGoalsPer90,
+                player.ExpectedAssistsPer90))
+            .ToList();
+
+        return new PlayerPool(players, new FixtureList(await fixturesTask, bootstrap.Teams));
+    }
+
+    private Task<BootstrapDto> GetBootstrapAsync() =>
+        GetAsync<BootstrapDto>("bootstrap-static/", "FPL's player list was not found.");
+
+    private Task<List<FixtureDto>> GetFixturesAsync() =>
+        GetAsync<List<FixtureDto>>("fixtures/", "FPL's fixture list was not found.");
 
     private Task<PicksDto> GetPicksAsync(int fplId, int gameweek) =>
         GetAsync<PicksDto>($"entry/{fplId}/event/{gameweek}/picks/", $"FPL has no team for gameweek {gameweek} yet.");

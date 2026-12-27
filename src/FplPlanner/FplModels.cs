@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace FplPlanner;
 
 // The shape of the JSON that FPL sends. Only the fields we use are listed;
@@ -40,7 +42,28 @@ public record ChipDto(string Name, int Event);
 /// <summary>From bootstrap-static/ : every player, club and gameweek in the game.</summary>
 public record BootstrapDto(List<PlayerDto> Elements, List<ClubDto> Teams, List<GameweekDto> Events);
 
-public record PlayerDto(int Id, string WebName, int Team, int ElementType, int NowCost, int CostChangeStart);
+/// <summary>
+/// Id is only valid for one season, while Code follows the player from season to season.
+/// CanSelect is false for players who have left the league. The "per 90" numbers are averages per
+/// 90 minutes played. Their names are spelled out because the automatic mapping gets "_90" wrong.
+/// </summary>
+public record PlayerDto(
+    int Id,
+    int Code,
+    string WebName,
+    string FirstName,
+    string SecondName,
+    int Team,
+    int ElementType,
+    int NowCost,
+    int CostChangeStart,
+    bool CanSelect,
+    int TotalPoints,
+    int Minutes,
+    [property: JsonPropertyName("saves_per_90")] double SavesPer90,
+    [property: JsonPropertyName("defensive_contribution_per_90")] double DefensiveContributionPer90,
+    [property: JsonPropertyName("expected_goals_per_90")] double ExpectedGoalsPer90,
+    [property: JsonPropertyName("expected_assists_per_90")] double ExpectedAssistsPer90);
 
 public record ClubDto(int Id, string Name, string ShortName);
 
