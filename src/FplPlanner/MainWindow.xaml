@@ -1,37 +1,40 @@
+<!-- The frame around everything: the menu on the left and the chosen page on the right. -->
 <Window x:Class="FplPlanner.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:pages="clr-namespace:FplPlanner.Pages"
         Title="FPL Planner"
-        Width="1280" Height="800"
+        Width="1280" Height="860"
         MinWidth="960" MinHeight="600"
-        WindowStartupLocation="CenterScreen"
-        Loaded="Window_Loaded">
+        WindowStartupLocation="CenterScreen">
 
     <Window.Resources>
-        <!-- How one player looks. Used once for every SquadPlayer in a row. -->
-        <DataTemplate x:Key="PlayerCard">
-            <Border Width="128" Margin="6" Padding="8" CornerRadius="8" Background="#26FFFFFF">
-                <StackPanel>
-                    <TextBlock Text="{Binding Name}" Foreground="White" FontWeight="SemiBold"
-                               HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Foreground="#B8D4C8" HorizontalAlignment="Center" FontSize="12">
-                        <Run Text="{Binding Club, Mode=OneWay}" />
-                        <Run Text="{Binding Price, Mode=OneWay, StringFormat='£{0:0.0}m', ConverterCulture=en-GB}" />
-                        <Run Text="{Binding Badge, Mode=OneWay}" Foreground="#FFD54A" FontWeight="Bold" />
-                    </TextBlock>
-                </StackPanel>
-            </Border>
-        </DataTemplate>
+        <!-- Turns true into Visible and false into Collapsed. -->
+        <BooleanToVisibilityConverter x:Key="ShowWhenTrue" />
 
-        <!-- A centred horizontal row of player cards. -->
-        <Style x:Key="PlayerRow" TargetType="ItemsControl">
-            <Setter Property="ItemTemplate" Value="{StaticResource PlayerCard}" />
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="ItemsPanel">
+        <!-- Radio buttons already allow only one choice at a time; this makes them look like a menu. -->
+        <Style x:Key="MenuButton" TargetType="RadioButton">
+            <Setter Property="GroupName" Value="Menu" />
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
                 <Setter.Value>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" />
-                    </ItemsPanelTemplate>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Back" Background="Transparent" CornerRadius="8" Padding="14,10">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Back" Property="Background" Value="#14FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Back" Property="Background" Value="{StaticResource PanelBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
@@ -46,42 +49,35 @@
         </LinearGradientBrush>
     </Window.Background>
 
-    <!-- Three rows: the ID bar, the profile, and the team, which gets all the space left over. -->
-    <Grid Margin="24">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="190" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <StackPanel Grid.Row="0" Orientation="Horizontal">
-            <Label Content="FPL ID" Target="{Binding ElementName=FplIdBox}"
-                   Foreground="White" FontSize="16" VerticalAlignment="Center" />
-            <TextBox x:Name="FplIdBox" Width="140" Margin="8,0" Padding="6" FontSize="16" MaxLength="10" />
-            <!-- IsDefault: pressing Enter in the text box also clicks this button. -->
-            <Button x:Name="SaveButton" Content="Save" Click="SaveButton_Click" IsDefault="True"
-                    Padding="18,6" FontSize="16" />
-            <TextBlock x:Name="StatusText" Margin="16,0,0,0" Foreground="#FFD54A" FontSize="14"
-                       VerticalAlignment="Center" />
-        </StackPanel>
-
-        <StackPanel x:Name="ProfilePanel" Grid.Row="1" Margin="0,20,0,0" Visibility="Collapsed">
-            <TextBlock x:Name="TeamNameText" Foreground="White" FontSize="28" FontWeight="Bold" />
-            <TextBlock x:Name="ManagerText" Foreground="#B8D4C8" FontSize="14" />
-        </StackPanel>
-
-        <ScrollViewer x:Name="SquadPanel" Grid.Row="2" Margin="0,16,0,0" Visibility="Collapsed"
-                      VerticalScrollBarVisibility="Auto">
+        <Border Grid.Column="0" Background="#33000000" Padding="12,24">
             <StackPanel>
-                <TextBlock x:Name="GameweekText" Foreground="White" FontSize="18" HorizontalAlignment="Center" />
-                <ItemsControl Style="{StaticResource PlayerRow}" ItemsSource="{Binding Goalkeepers}" />
-                <ItemsControl Style="{StaticResource PlayerRow}" ItemsSource="{Binding Defenders}" />
-                <ItemsControl Style="{StaticResource PlayerRow}" ItemsSource="{Binding Midfielders}" />
-                <ItemsControl Style="{StaticResource PlayerRow}" ItemsSource="{Binding Forwards}" />
-                <TextBlock Text="Bench" Margin="0,16,0,0" Foreground="White" FontSize="18"
-                           HorizontalAlignment="Center" />
-                <ItemsControl Style="{StaticResource PlayerRow}" ItemsSource="{Binding Bench}" />
+                <TextBlock Text="FPL Planner" Margin="14,0,0,20" Foreground="{StaticResource AccentBrush}"
+                           FontSize="18" FontWeight="Bold" />
+                <RadioButton x:Name="MyTeamButton" Content="My team" IsChecked="True"
+                             Style="{StaticResource MenuButton}" />
+                <RadioButton x:Name="ShortlistButton" Content="Shortlist" Style="{StaticResource MenuButton}" />
+                <RadioButton x:Name="TeamsButton" Content="Teams" Style="{StaticResource MenuButton}" />
+                <RadioButton x:Name="ProjectionsButton" Content="AI projections" Style="{StaticResource MenuButton}" />
             </StackPanel>
-        </ScrollViewer>
+        </Border>
+
+        <!-- All four pages sit on top of each other, and each one shows only while its button is chosen.
+             A hidden page keeps its state, so nothing is lost when you switch. -->
+        <Grid Grid.Column="1" Margin="24">
+            <pages:MyTeamPage
+                Visibility="{Binding IsChecked, ElementName=MyTeamButton, Converter={StaticResource ShowWhenTrue}}" />
+            <pages:ShortlistPage
+                Visibility="{Binding IsChecked, ElementName=ShortlistButton, Converter={StaticResource ShowWhenTrue}}" />
+            <pages:TeamsPage
+                Visibility="{Binding IsChecked, ElementName=TeamsButton, Converter={StaticResource ShowWhenTrue}}" />
+            <pages:ProjectionsPage
+                Visibility="{Binding IsChecked, ElementName=ProjectionsButton, Converter={StaticResource ShowWhenTrue}}" />
+        </Grid>
     </Grid>
 </Window>

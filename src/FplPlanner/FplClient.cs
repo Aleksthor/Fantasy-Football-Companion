@@ -8,18 +8,24 @@ namespace FplPlanner;
 /// <summary>A problem we can explain to the user, such as an unknown FPL ID.</summary>
 public class FplException(string message, Exception? inner = null) : Exception(message, inner);
 
+/// <summary>Everything the My Team page needs.</summary>
+public record SeasonData(
+    TeamPlan Plan,
+    bool IsFreeHitTeam,
+    FixtureList Fixtures,
+    IReadOnlyDictionary<int, DateTimeOffset> Deadlines);
+
 /// <summary>Downloads data from the public FPL API. It knows nothing about the window.</summary>
 public class FplClient
 {
+    private const string FreeHit = "freehit";
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
     };
 
     private readonly HttpClient _http;
-
-    // Every player and club. It is a big download, so we keep it while the app is open.
-    private BootstrapDto? _bootstrap;
 
     public FplClient(HttpClient http)
     {
@@ -34,48 +40,112 @@ public class FplClient
         GetAsync<EntryDto>($"entry/{fplId}/", $"No FPL profile found with ID {fplId}.");
 
     /// <summary>
-    /// Loads the squad for the profile's current gameweek, or null if it has not played one yet.
-    /// FPL only shows a squad publicly once that gameweek's deadline has passed.
+    /// Loads the profile's team and the season's matches, or null if it has not played a gameweek yet.
+    /// FPL only shows a team publicly once that gameweek's deadline has passed.
     /// </summary>
-    public async Task<Squad?> GetCurrentSquadAsync(EntryDto profile)
+    public async Task<SeasonData?> GetSeasonAsync(EntryDto profile)
     {
         if (profile.CurrentEvent is not int gameweek)
         {
             return null;
         }
 
-        PicksDto picks = await GetAsync<PicksDto>(
-            $"entry/{profile.Id}/event/{gameweek}/picks/",
-            $"FPL has no team for gameweek {gameweek} yet.");
+        // Start every download first, then wait for each, so that they run at the same time.
+        Task<PicksDto> picksTask = GetPicksAsync(profile.Id, gameweek);
+        Task<BootstrapDto> bootstrapTask = GetAsync<BootstrapDto>("bootstrap-static/", "FPL's player list was not found.");
+        Task<List<FixtureDto>> fixturesTask = GetAsync<List<FixtureDto>>("fixtures/", "FPL's fixture list was not found.");
+        Task<List<TransferDto>> transfersTask =
+            GetAsync<List<TransferDto>>($"entry/{profile.Id}/transfers/", "FPL has no transfers for this team.");
+        Task<HistoryDto> historyTask =
+            GetAsync<HistoryDto>($"entry/{profile.Id}/history/", "FPL has no history for this team.");
+        await Task.WhenAll(picksTask, bootstrapTask, fixturesTask, transfersTask, historyTask);
 
-        // Picks only contain player numbers. Names, clubs and prices come from bootstrap-static.
-        _bootstrap ??= await GetAsync<BootstrapDto>("bootstrap-static/", "FPL's player list was not found.");
-        Dictionary<int, PlayerDto> players = _bootstrap.Elements.ToDictionary(player => player.Id);
-        Dictionary<int, string> clubs = _bootstrap.Teams.ToDictionary(club => club.Id, club => club.ShortName);
+        PicksDto picks = await picksTask;
+        BootstrapDto bootstrap = await bootstrapTask;
 
-        var starters = new List<SquadPlayer>();
-        var bench = new List<SquadPlayer>();
-        foreach (PickDto pick in picks.Picks.OrderBy(pick => pick.Position))
+        // A Free Hit team only lasts one gameweek. The team before it is the one that carries on.
+        PicksDto lastingPicks = picks;
+        for (int earlier = gameweek - 1; lastingPicks.ActiveChip == FreeHit && earlier >= 1; earlier--)
         {
-            if (!players.TryGetValue(pick.Element, out PlayerDto? player))
-            {
-                // A player added to the game after we downloaded the list: fetch it fresh next time.
-                _bootstrap = null;
-                throw new FplException("The player list was out of date. Press the button again.");
-            }
-
-            var card = new SquadPlayer(
-                player.WebName,
-                clubs.GetValueOrDefault(player.Team, "?"),
-                (PlayerPosition)player.ElementType,
-                player.NowCost / 10m, // FPL stores £7.5m as 75.
-                pick.IsCaptain ? "C" : pick.IsViceCaptain ? "V" : "");
-
-            // Positions 1-11 are the starting team, 12-15 are the bench.
-            (pick.Position <= 11 ? starters : bench).Add(card);
+            lastingPicks = await GetPicksAsync(profile.Id, earlier);
         }
 
-        return new Squad(gameweek, picks.ActiveChip, starters, bench);
+        Dictionary<int, SquadPlayer> players = BuildPlayers(bootstrap, await transfersTask, await historyTask);
+        if (picks.Picks.Concat(lastingPicks.Picks).Any(pick => !players.ContainsKey(pick.Element)))
+        {
+            throw new FplException("The player list was out of date. Press the button again.");
+        }
+
+        var plan = new TeamPlan(
+            players,
+            gameweek,
+            bootstrap.Events.Max(item => item.Id),
+            ToLineup(picks),
+            UndoAutomaticSubs(ToLineup(lastingPicks), lastingPicks.AutomaticSubs),
+            ToMillions(lastingPicks.EntryHistory.Bank));
+
+        return new SeasonData(
+            plan,
+            picks.ActiveChip == FreeHit,
+            new FixtureList(await fixturesTask, bootstrap.Teams),
+            bootstrap.Events.ToDictionary(item => item.Id, item => item.DeadlineTime));
+    }
+
+    private Task<PicksDto> GetPicksAsync(int fplId, int gameweek) =>
+        GetAsync<PicksDto>($"entry/{fplId}/event/{gameweek}/picks/", $"FPL has no team for gameweek {gameweek} yet.");
+
+    private static Dictionary<int, SquadPlayer> BuildPlayers(
+        BootstrapDto bootstrap, List<TransferDto> transfers, HistoryDto history)
+    {
+        Dictionary<int, string> clubs = bootstrap.Teams.ToDictionary(club => club.Id, club => club.ShortName);
+
+        // What we last paid for each player. Free Hit transfers were undone, so they do not count.
+        HashSet<int> freeHits = history.Chips.Where(chip => chip.Name == FreeHit).Select(chip => chip.Event).ToHashSet();
+        Dictionary<int, int> pricesPaid = transfers
+            .Where(transfer => !freeHits.Contains(transfer.Event))
+            .GroupBy(transfer => transfer.ElementIn)
+            .ToDictionary(group => group.Key, group => group.MaxBy(transfer => transfer.Time)!.ElementInCost);
+
+        return bootstrap.Elements.ToDictionary(player => player.Id, player =>
+        {
+            // Never transferred in means owned from the start, so we paid the season's opening price.
+            int paid = pricesPaid.GetValueOrDefault(player.Id, player.NowCost - player.CostChangeStart);
+            return new SquadPlayer(
+                player.Id,
+                player.WebName,
+                player.Team,
+                clubs.GetValueOrDefault(player.Team, "?"),
+                (PlayerPosition)player.ElementType,
+                ToMillions(player.NowCost),
+                ToMillions(SellingPrice(paid, player.NowCost)));
+        });
+    }
+
+    // FPL gives back half of a price rise, rounded down to £0.1m, but all of a price drop.
+    private static int SellingPrice(int paid, int now) => now <= paid ? now : paid + (now - paid) / 2;
+
+    private static decimal ToMillions(int tenths) => tenths / 10m;
+
+    private static Lineup ToLineup(PicksDto picks) => new(
+        picks.Picks.OrderBy(pick => pick.Position).Select(pick => pick.Element).ToList(),
+        picks.Picks.FirstOrDefault(pick => pick.IsCaptain)?.Element ?? 0,
+        picks.Picks.FirstOrDefault(pick => pick.IsViceCaptain)?.Element ?? 0);
+
+    // Automatic substitutions only count for the gameweek they happened in.
+    private static Lineup UndoAutomaticSubs(Lineup lineup, List<AutomaticSubDto> subs)
+    {
+        List<int> ids = [.. lineup.PlayerIds];
+        foreach (AutomaticSubDto sub in Enumerable.Reverse(subs))
+        {
+            int cameOn = ids.IndexOf(sub.ElementIn);
+            int wentOff = ids.IndexOf(sub.ElementOut);
+            if (cameOn >= 0 && wentOff >= 0)
+            {
+                (ids[cameOn], ids[wentOff]) = (ids[wentOff], ids[cameOn]);
+            }
+        }
+
+        return lineup with { PlayerIds = ids };
     }
 
     private async Task<T> GetAsync<T>(string path, string notFoundMessage)

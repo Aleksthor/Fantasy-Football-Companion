@@ -1,0 +1,9 @@
+<UserControl x:Class="FplPlanner.Pages.ShortlistPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <TextBlock Text="Shortlist" Style="{StaticResource PageTitle}" />
+        <TextBlock Text="Coming later: the players you want to keep a closer eye on, with your own projections."
+                   Margin="0,8,0,0" Style="{StaticResource SubtleText}" />
+    </StackPanel>
+</UserControl>

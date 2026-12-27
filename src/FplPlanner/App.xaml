@@ -1,6 +1,25 @@
-<!-- The application itself. StartupUri is the window that opens first. -->
+<!-- The application itself. StartupUri is the window that opens first.
+     Resources here are shared by the window and every page. -->
 <Application x:Class="FplPlanner.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <SolidColorBrush x:Key="TextBrush" Color="White" />
+        <SolidColorBrush x:Key="SubtleTextBrush" Color="#B8D4C8" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#FFD54A" />
+        <SolidColorBrush x:Key="PanelBrush" Color="#26FFFFFF" />
+
+        <Style x:Key="PageTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="FontSize" Value="28" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+
+        <Style x:Key="SubtleText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource SubtleTextBrush}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </Application.Resources>
 </Application>
