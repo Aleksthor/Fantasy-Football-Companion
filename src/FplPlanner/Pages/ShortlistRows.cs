@@ -53,7 +53,7 @@ public record ShortlistRow(
             player.Points.ToString(CultureInfo.InvariantCulture),
             player.Minutes.ToString("N0", CultureInfo.InvariantCulture),
             GetStats(player).Select(stat => stat.ToString("0.00", CultureInfo.InvariantCulture)).ToList(),
-            fixtures.GetNextMatches(player.ClubId, MatchCount, now).Select(OpponentTag.For).ToList(),
+            fixtures.GetNextMatches(player.ClubId, MatchCount, now).Select(opponent => OpponentTag.For(opponent)).ToList(),
             PlayerText.Points(outlook.SameRateFinish),
             PlayerText.PerMatch(outlook.PointsPerMatch),
             $"{player.Points} points in {player.ClubName}'s {played} matches so far, {left} matches left.",
