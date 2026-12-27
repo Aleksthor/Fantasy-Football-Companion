@@ -2,13 +2,17 @@
 
 A Windows desktop app for planning a Fantasy Premier League team. Built with C#, WPF and .NET 10.
 
-## Run it
+I wanted to see what I could do with Claude in an evening. This is the result.
 
-1. Install Visual Studio 2026 with the **.NET desktop development** workload.
-2. Open `FplPlanner.slnx`.
-3. Press **F5**.
+## Download
 
-Or, from a terminal: `dotnet run --project src/FplPlanner`
+1. Download the `FplPlanner` zip from the [latest release](https://github.com/Aleksthor/Fantasy-Football-Companion/releases/latest).
+2. Extract the whole zip. The `.exe` needs the files next to it.
+3. Run `FplPlanner.exe`. You don't need to install .NET.
+
+The app isn't signed, so Windows may warn you that it's from an unknown publisher. Choose **More info > Run anyway** to open it.
+
+To load your team, type your FPL ID on the **My team** page and press **Save**. Your ID is the number after `/entry/` in the address of your Points page on the FPL website.
 
 ## Pages
 
@@ -22,3 +26,11 @@ Projected points share out what a player has left of your estimate (or their sam
 Your FPL ID, planned substitutions and transfers, shortlist, estimates and final table are saved in `%AppData%\FplPlanner`.
 
 The Optimal team page uses Google's [OR-Tools](https://developers.google.com/optimization), which Visual Studio downloads the first time you build.
+
+## Build it yourself
+
+1. Install Visual Studio 2026 with the **.NET desktop development** workload.
+2. Open `FplPlanner.slnx`.
+3. Press **F5**.
+
+Or, from a terminal: `dotnet run --project src/FplPlanner`

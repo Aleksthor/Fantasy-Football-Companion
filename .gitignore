@@ -5,3 +5,7 @@ obj/
 # Visual Studio per-user files
 .vs/
 *.user
+
+# Release build and zip
+publish/
+FplPlanner-*.zip
