@@ -24,12 +24,13 @@ public record PicksDto(
     List<AutomaticSubDto> AutomaticSubs,
     EntryHistoryDto EntryHistory);
 
-public record PickDto(int Element, int Position, bool IsCaptain, bool IsViceCaptain);
+/// <summary>Multiplier is how many times the points count: 2 for the captain, and 0 for someone left on the bench.</summary>
+public record PickDto(int Element, int Position, int Multiplier, bool IsCaptain, bool IsViceCaptain);
 
 /// <summary>A substitution FPL made itself because a starter did not play.</summary>
 public record AutomaticSubDto(int ElementIn, int ElementOut);
 
-public record EntryHistoryDto(int Bank);
+public record EntryHistoryDto(int Bank, int EventTransfersCost);
 
 /// <summary>From entry/{id}/transfers/ : every transfer this season, with the price paid.</summary>
 public record TransferDto(int ElementIn, int ElementInCost, int Event, DateTimeOffset Time);
@@ -70,13 +71,24 @@ public record PlayerDto(
 /// <summary>Like a player, a club keeps its Code from season to season, but not its Id.</summary>
 public record ClubDto(int Id, int Code, string Name, string ShortName);
 
-public record GameweekDto(int Id, DateTimeOffset DeadlineTime);
+public record GameweekDto(int Id, DateTimeOffset DeadlineTime, int AverageEntryScore);
+
+/// <summary>From event/{gw}/live/ : what every player did in one gameweek.</summary>
+public record LiveDto(List<LivePlayerDto> Elements);
+
+/// <summary>Explain has one item for each match the player's club played in the gameweek.</summary>
+public record LivePlayerDto(int Id, LiveStatsDto Stats, List<LiveMatchDto> Explain);
+
+public record LiveStatsDto(int TotalPoints, int Minutes);
+
+public record LiveMatchDto(int Fixture);
 
 /// <summary>
 /// From fixtures/ : one match. Event is null while a postponed match has no gameweek.
 /// The scores are null until kick-off. FinishedProvisional turns true at full time, a while before FPL confirms the bonus points.
 /// </summary>
 public record FixtureDto(
+    int Id,
     int? Event,
     bool FinishedProvisional,
     DateTimeOffset? KickoffTime,

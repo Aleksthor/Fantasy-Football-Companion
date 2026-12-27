@@ -30,13 +30,18 @@ public partial class ShortlistPage : UserControl
         InitializeComponent();
     }
 
-    // Wait with the download until the page is opened for the first time.
+    // Wait with the download until the page is opened for the first time. After that, only redraw:
+    // the final table on the Teams page may have changed, and the projections depend on it.
     private async void Page_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (IsVisible && !_hasStarted)
         {
             _hasStarted = true;
             await LoadPlayersAsync();
+        }
+        else if (IsVisible && _pool is not null)
+        {
+            ShowSections();
         }
     }
 
@@ -134,7 +139,8 @@ public partial class ShortlistPage : UserControl
     private void ShowSections()
     {
         DateTimeOffset now = DateTimeOffset.Now;
-        ILookup<PlayerPosition, PlayerStats> players = _pool!.Players
+        var projections = new MatchProjections(_pool!.Table, LeaguePrediction.Current, _pool.Fixtures);
+        ILookup<PlayerPosition, PlayerStats> players = _pool.Players
             .Where(player => _shortlist.PlayerCodes.Contains(player.Code))
             .BestFirst()
             .ToLookup(player => player.Position);
@@ -151,7 +157,7 @@ public partial class ShortlistPage : UserControl
         ShortlistRow CreateRow(PlayerStats player)
         {
             int? estimate = _shortlist.Estimates.TryGetValue(player.Code, out int points) ? points : null;
-            return ShortlistRow.For(player, _pool.Fixtures, estimate, now);
+            return ShortlistRow.For(player, _pool.Fixtures, projections, estimate, now);
         }
     }
 

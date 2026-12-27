@@ -8,6 +8,10 @@ public record PlayerProjection(double? PointsLeft, int MatchesLeft, Func<Opponen
 {
     /// <summary>The points expected from one match, or null if it has been played.</summary>
     public double? GetPoints(Opponent opponent) => opponent.IsPlayed ? null : Share(opponent);
+
+    /// <summary>The points expected from several matches together, or null if there is nothing to base them on yet.</summary>
+    public double? GetTotal(IEnumerable<Opponent> matches) =>
+        PointsLeft is null ? null : matches.Sum(match => GetPoints(match) ?? 0);
 }
 
 /// <summary>
@@ -44,18 +48,25 @@ public class MatchProjections
 
     /// <param name="player">The player to project.</param>
     /// <param name="estimate">Your own season total for the player, or null to use the same-rate finish.</param>
-    public PlayerProjection Project(SquadPlayer player, int? estimate)
+    public PlayerProjection Project(SquadPlayer player, int? estimate) =>
+        Project(player.ClubId, player.Points, player.CanBuy, estimate);
+
+    /// <inheritdoc cref="Project(SquadPlayer, int?)"/>
+    public PlayerProjection Project(PlayerStats player, int? estimate) =>
+        Project(player.ClubId, player.Points, player.CanBuy, estimate);
+
+    private PlayerProjection Project(int clubId, int points, bool canBuy, int? estimate)
     {
-        (int played, int left) = _fixtures.CountMatches(player.ClubId);
-        double? finish = estimate ?? new SeasonOutlook(player.Points, played, left).SameRateFinish;
+        (int played, int left) = _fixtures.CountMatches(clubId);
+        double? finish = estimate ?? new SeasonOutlook(points, played, left).SameRateFinish;
 
         // Nothing is left for someone who has already passed your estimate, or who has left the league.
         // Null means we can't tell: no estimate, and no matches played to work out a rate from.
-        double? pointsLeft = !player.CanBuy ? 0
-            : finish is double total ? Math.Max(0, total - player.Points)
+        double? pointsLeft = !canBuy ? 0
+            : finish is double total ? Math.Max(0, total - points)
             : null;
 
-        double totalWeight = _fixtures.GetMatches(player.ClubId).Where(match => !match.IsPlayed).Sum(GetWeight);
+        double totalWeight = _fixtures.GetMatches(clubId).Where(match => !match.IsPlayed).Sum(GetWeight);
         return new PlayerProjection(pointsLeft, left, match => pointsLeft * GetWeight(match) / totalWeight);
     }
 

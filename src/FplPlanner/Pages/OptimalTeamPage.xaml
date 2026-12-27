@@ -37,7 +37,7 @@
         </Style>
 
         <DataTemplate x:Key="CardTemplate">
-            <Border x:Name="Card" Width="90" Margin="2" Padding="3,5" CornerRadius="6" BorderThickness="1"
+            <Border x:Name="Card" Width="100" Margin="2" Padding="3,5" CornerRadius="6" BorderThickness="1"
                     BorderBrush="Transparent" Background="{StaticResource PanelBrush}" ToolTip="{Binding Details}">
                 <StackPanel>
                     <TextBlock Text="{Binding Name}" Foreground="{StaticResource TextBrush}" FontSize="12"

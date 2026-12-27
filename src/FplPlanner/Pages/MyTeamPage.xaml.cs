@@ -16,6 +16,10 @@ public partial class MyTeamPage : UserControl
     private MatchProjections? _projections;
     private int _loadedFplId;
     private int _gameweek;
+
+    // The points in the gameweek on screen, or null if its deadline has not passed.
+    private GameweekResult? _result;
+    private bool _isLoadingResult;
     private int? _selectedPlayerId;
     private bool _hasStarted;
 
@@ -53,9 +57,9 @@ public partial class MyTeamPage : UserControl
         await LoadTeamAsync(fplId);
     }
 
-    private void PreviousButton_Click(object sender, RoutedEventArgs e) => GoToGameweek(_gameweek - 1);
+    private async void PreviousButton_Click(object sender, RoutedEventArgs e) => await GoToGameweekAsync(_gameweek - 1);
 
-    private void NextButton_Click(object sender, RoutedEventArgs e) => GoToGameweek(_gameweek + 1);
+    private async void NextButton_Click(object sender, RoutedEventArgs e) => await GoToGameweekAsync(_gameweek + 1);
 
     private void ResetButton_Click(object sender, RoutedEventArgs e)
     {
@@ -156,7 +160,7 @@ public partial class MyTeamPage : UserControl
             }
 
             // Open on the gameweek that comes next, because that is the one to plan.
-            GoToGameweek(season.Plan.CurrentGameweek + 1);
+            await GoToGameweekAsync(season.Plan.CurrentGameweek + 1);
         }
         catch (FplException error)
         {
@@ -216,32 +220,77 @@ public partial class MyTeamPage : UserControl
         BankText.Text = PlayerText.Money(bank);
         BankText.Foreground = (Brush)FindResource(bank < 0 ? "WarningBrush" : "TextBrush");
         SellingValueText.Text = PlayerText.Money(plan.GetSellingValue(_gameweek));
-        ValuePanel.Visibility = Visibility.Visible;
+
+        // FPL only tells us what the team is worth now, so there is nothing to show for older gameweeks.
+        ValuePanel.Visibility = _gameweek < plan.CurrentGameweek ? Visibility.Hidden : Visibility.Visible;
     }
 
-    private void GoToGameweek(int gameweek)
+    private async Task GoToGameweekAsync(int gameweek)
     {
-        TeamPlan plan = _season!.Plan;
-        _gameweek = Math.Clamp(gameweek, plan.CurrentGameweek, plan.LastGameweek);
+        SeasonData season = _season!;
+        gameweek = Math.Clamp(gameweek, season.FirstGameweek, season.Plan.LastGameweek);
+
+        GameweekResult? result = null;
+        if (season.Plan.IsLocked(gameweek))
+        {
+            // The old gameweek stays on screen until the new one is here, so ignore clicks until then.
+            if (_isLoadingResult)
+            {
+                return;
+            }
+
+            result = await LoadResultAsync(gameweek);
+            if (result is null || season != _season)
+            {
+                return;
+            }
+        }
+
+        _gameweek = gameweek;
+        _result = result;
         _selectedPlayerId = null;
         ShowGameweek();
+    }
+
+    /// <summary>Downloads the points from a gameweek. Returns null, with a message on screen, if that fails.</summary>
+    private async Task<GameweekResult?> LoadResultAsync(int gameweek)
+    {
+        _isLoadingResult = true;
+        StatusText.Text = $"Loading gameweek {gameweek}...";
+        try
+        {
+            GameweekResult result = await _fpl.GetResultAsync(_loadedFplId, gameweek);
+            StatusText.Text = "";
+            return result;
+        }
+        catch (FplException error)
+        {
+            StatusText.Text = error.Message;
+            return null;
+        }
+        finally
+        {
+            _isLoadingResult = false;
+        }
     }
 
     /// <summary>Redraws everything that depends on the gameweek, the selection or the plan.</summary>
     private void ShowGameweek()
     {
         TeamPlan plan = _season!.Plan;
-        Lineup lineup = plan.GetLineup(_gameweek);
+        Lineup lineup = _result?.Lineup ?? plan.GetLineup(_gameweek);
         bool isLocked = plan.IsLocked(_gameweek);
 
         GameweekText.Text = $"Gameweek {_gameweek}";
         DeadlineText.Text = _season.Deadlines.TryGetValue(_gameweek, out DateTimeOffset deadline)
             ? $"Deadline {deadline.LocalDateTime:ddd d MMM HH:mm}"
             : "";
-        PreviousButton.IsEnabled = _gameweek > plan.CurrentGameweek;
+        PreviousButton.IsEnabled = _gameweek > _season.FirstGameweek;
         NextButton.IsEnabled = _gameweek < plan.LastGameweek;
         ResetButton.Visibility = plan.HasChanges(_gameweek) ? Visibility.Visible : Visibility.Collapsed;
-        HintText.Text = GetHint(isLocked);
+        ScoreText.Text = _result is null ? "" : $"{_result.Total} points";
+        ScoreText.Visibility = _result is null ? Visibility.Collapsed : Visibility.Visible;
+        HintText.Text = GetHint();
 
         _projections = new MatchProjections(_season.Table, LeaguePrediction.Current, _season.Fixtures);
         ShowValue(plan);
@@ -265,18 +314,41 @@ public partial class MyTeamPage : UserControl
             SquadPlayer player = plan.GetPlayer(playerId);
             PlayerProjection projection = Project(player);
             List<Opponent> opponents = _season.Fixtures.GetOpponents(player.ClubId, _gameweek).ToList();
+
+            // Until the player's first match kicks off, a result of 0 points says nothing, so keep the projection.
+            PlayerResult? result = _result?.Players[playerId];
+            bool hasStarted = result is not null && opponents.All(opponent => opponent.Kickoff <= DateTimeOffset.Now)
+                || result?.Minutes > 0;
             return new PlayerCard(
                 playerId,
                 player.Name,
                 player.Club,
-                player.Price,
+                // Prices are today's, so they do not belong on an older gameweek.
+                _gameweek < plan.CurrentGameweek ? "" : PlayerText.Money(player.Price),
                 GetBadge(playerId),
-                opponents.Count > 0 ? MakeTags(opponents, projection) : [OpponentTag.NoMatch],
-                DescribePoints(opponents, projection),
-                DescribeSource(player, projection),
+                MakeOpponentTags(opponents, projection, result),
+                hasStarted ? DescribeResult(result!) : DescribePoints(opponents, projection),
+                hasStarted ? DescribeResultSource(player, result!) : DescribeSource(player, projection),
+                IsResult: hasStarted,
                 GetState(playerId),
                 CanClick: !isLocked);
         }
+
+        // A player who has changed clubs since then had other matches than their club of today.
+        static IReadOnlyList<OpponentTag> MakeOpponentTags(
+            List<Opponent> opponents, PlayerProjection projection, PlayerResult? result) =>
+            result is not null && !result.MatchIds.SetEquals(opponents.Select(opponent => opponent.MatchId))
+                ? [OpponentTag.OtherClub]
+                : opponents.Count > 0 ? MakeTags(opponents, projection) : [OpponentTag.NoMatch];
+
+        // The captain's points count double, or triple with the Triple Captain chip.
+        static string DescribeResult(PlayerResult result) => result.Multiplier > 1
+            ? $"{result.Points} × {result.Multiplier} = {result.Points * result.Multiplier} pts"
+            : $"{result.Points} pts";
+
+        static string DescribeResultSource(SquadPlayer player, PlayerResult result) =>
+            $"{player.Name} got {result.Points} points in {result.Minutes} minutes."
+                + (result.Multiplier == 0 ? " On the bench, so they did not count." : "");
 
         // A blank gameweek gives 0 points, and a double gameweek shows both matches and their sum.
         static string DescribePoints(List<Opponent> opponents, PlayerProjection projection)
@@ -318,7 +390,8 @@ public partial class MyTeamPage : UserControl
         TeamPlan plan = _season!.Plan;
         if (plan.IsLocked(_gameweek))
         {
-            TransferPanel.Visibility = Visibility.Collapsed;
+            // Hidden keeps its space, so the gameweek buttons stay under the mouse.
+            TransferPanel.Visibility = Visibility.Hidden;
             return;
         }
 
@@ -348,7 +421,8 @@ public partial class MyTeamPage : UserControl
         List<TransferSection> sections = plan.AllPlayers
             .Where(player => Shortlist.Current.PlayerCodes.Contains(player.Code))
             .Where(player => selling is null || player.Position == selling.Position)
-            .OrderByDescending(player => player.Points)
+            .OrderByDescending(GetNextPoints)
+            .ThenByDescending(player => player.Points)
             .ThenByDescending(player => player.Price)
             .GroupBy(player => player.Position)
             .OrderBy(group => group.Key)
@@ -361,7 +435,7 @@ public partial class MyTeamPage : UserControl
             (0, null) => "Your shortlist is empty. Add players on the Shortlist page.",
             (0, _) => "Nobody in this position is on your shortlist. Add players on the Shortlist page.",
             (_, null) => "Click a player in your team to sell them for one of these.",
-            _ => "Buy from your shortlist",
+            _ => "Buy from your shortlist, most points in the next 5 first",
         };
 
         TransferRow MakeSellingRow(SquadPlayer player) => new(
@@ -369,6 +443,7 @@ public partial class MyTeamPage : UserControl
             player.Name,
             player.Club,
             PlayerText.Money(plan.GetSellingPrice(_gameweek, player.Id)),
+            DescribeNextPoints(player),
             "",
             IsWarning: false,
             CanClick: false,
@@ -396,6 +471,7 @@ public partial class MyTeamPage : UserControl
                 player.Name,
                 player.Club,
                 PlayerText.Money(player.Price),
+                DescribeNextPoints(player),
                 note,
                 IsWarning: bankAfter < 0,
                 CanClick: isPossible,
@@ -403,8 +479,14 @@ public partial class MyTeamPage : UserControl
                 GetNextMatches(player));
         }
 
-        List<OpponentTag> GetNextMatches(SquadPlayer player) =>
-            MakeTags(_season.Fixtures.GetNextMatches(player.ClubId, ShortlistRow.MatchCount, from), Project(player));
+        IEnumerable<Opponent> FindNextMatches(SquadPlayer player) =>
+            _season.Fixtures.GetNextMatches(player.ClubId, ShortlistRow.MatchCount, from);
+
+        List<OpponentTag> GetNextMatches(SquadPlayer player) => MakeTags(FindNextMatches(player), Project(player));
+
+        double? GetNextPoints(SquadPlayer player) => Project(player).GetTotal(FindNextMatches(player));
+
+        string DescribeNextPoints(SquadPlayer player) => $"{PlayerText.PerMatch(GetNextPoints(player))} pts";
 
         string GetBudgetWarning()
         {
@@ -433,17 +515,20 @@ public partial class MyTeamPage : UserControl
         player,
         Shortlist.Current.Estimates.TryGetValue(player.Code, out int estimate) ? estimate : null);
 
-    private List<OpponentTag> MakeTags(IEnumerable<Opponent> opponents, PlayerProjection projection) => opponents
+    private static List<OpponentTag> MakeTags(IEnumerable<Opponent> opponents, PlayerProjection projection) => opponents
         .Select(opponent => OpponentTag.For(opponent, projection.GetPoints(opponent)))
         .ToList();
 
-    private string GetHint(bool isLocked)
+    private string GetHint()
     {
-        if (isLocked)
+        if (_result is not null)
         {
-            return _season!.IsFreeHitTeam
-                ? "Your Free Hit team. The deadline has passed, so it is locked."
-                : "The deadline has passed, so this team is locked.";
+            string average = _season!.AverageScores.GetValueOrDefault(_gameweek) is int score and > 0
+                ? $"The average was {score}."
+                : "";
+            string hit = _result.Hit > 0 ? $"Extra transfers cost you {_result.Hit}." : "";
+            string chip = _result.Chip is null ? "" : $"{_result.Chip} played.";
+            return string.Join(" ", new[] { average, hit, chip }.Where(text => text != ""));
         }
 
         if (_selectedPlayerId is int selected)
