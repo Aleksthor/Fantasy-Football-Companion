@@ -19,22 +19,6 @@
         <GridLength x:Key="FinishWidth">52</GridLength>
         <GridLength x:Key="PerMatchWidth">56</GridLength>
 
-        <Style x:Key="Cell" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style x:Key="NumberCell" TargetType="TextBlock" BasedOn="{StaticResource Cell}">
-            <Setter Property="TextAlignment" Value="Right" />
-        </Style>
-        <Style x:Key="Heading" TargetType="TextBlock" BasedOn="{StaticResource Cell}">
-            <Setter Property="Foreground" Value="{StaticResource SubtleTextBrush}" />
-            <Setter Property="FontSize" Value="12" />
-        </Style>
-        <Style x:Key="NumberHeading" TargetType="TextBlock" BasedOn="{StaticResource Heading}">
-            <Setter Property="TextAlignment" Value="Right" />
-        </Style>
-
         <Style x:Key="HorizontalList" TargetType="ItemsControl">
             <Setter Property="Focusable" Value="False" />
             <Setter Property="VerticalAlignment" Value="Center" />
