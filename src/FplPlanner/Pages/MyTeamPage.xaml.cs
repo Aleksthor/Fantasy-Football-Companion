@@ -13,6 +13,7 @@ public partial class MyTeamPage : UserControl
 
     // The page only draws these; TeamPlan holds the rules and the planned line-ups.
     private SeasonData? _season;
+    private MatchProjections? _projections;
     private int _loadedFplId;
     private int _gameweek;
     private int? _selectedPlayerId;
@@ -61,12 +62,12 @@ public partial class MyTeamPage : UserControl
         ApplyTransferChange(_season!.Plan.Reset(_gameweek));
     }
 
-    // Players may have been added to or removed from the shortlist while another page was open.
+    // The shortlist, the estimates or the final table may have changed while another page was open.
     private void Page_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (IsVisible && _season is not null)
         {
-            ShowTransfers();
+            ShowGameweek();
         }
     }
 
@@ -242,6 +243,7 @@ public partial class MyTeamPage : UserControl
         ResetButton.Visibility = plan.HasChanges(_gameweek) ? Visibility.Visible : Visibility.Collapsed;
         HintText.Text = GetHint(isLocked);
 
+        _projections = new MatchProjections(_season.Table, LeaguePrediction.Current, _season.Fixtures);
         ShowValue(plan);
         ShowTransfers();
 
@@ -261,17 +263,38 @@ public partial class MyTeamPage : UserControl
         PlayerCard MakeCard(int playerId)
         {
             SquadPlayer player = plan.GetPlayer(playerId);
-            List<OpponentTag> opponents =
-                _season.Fixtures.GetOpponents(player.ClubId, _gameweek).Select(OpponentTag.For).ToList();
+            PlayerProjection projection = Project(player);
+            List<Opponent> opponents = _season.Fixtures.GetOpponents(player.ClubId, _gameweek).ToList();
             return new PlayerCard(
                 playerId,
                 player.Name,
                 player.Club,
                 player.Price,
                 GetBadge(playerId),
-                opponents.Count > 0 ? opponents : [OpponentTag.NoMatch],
+                opponents.Count > 0 ? MakeTags(opponents, projection) : [OpponentTag.NoMatch],
+                DescribePoints(opponents, projection),
+                DescribeSource(player, projection),
                 GetState(playerId),
                 CanClick: !isLocked);
+        }
+
+        // A blank gameweek gives 0 points, and a double gameweek shows both matches and their sum.
+        static string DescribePoints(List<Opponent> opponents, PlayerProjection projection)
+        {
+            List<double> points = opponents.Select(projection.GetPoints).OfType<double>().ToList();
+            string total = $"{PlayerText.PerMatch(points.Sum())} pts";
+            return opponents.Count > 0 && points.Count == 0 ? ""
+                : points.Count > 1 ? $"{string.Join(" + ", points.Select(item => PlayerText.PerMatch(item)))} = {total}"
+                : total;
+        }
+
+        static string DescribeSource(SquadPlayer player, PlayerProjection projection)
+        {
+            string source = !player.CanBuy ? "has left the league"
+                : Shortlist.Current.Estimates.TryGetValue(player.Code, out int estimate) ? $"your estimate is {estimate}"
+                : "at the same rate as so far";
+            return $"{player.Name} has {player.Points} points, and {PlayerText.Points(projection.PointsLeft)} more to come "
+                + $"in {projection.MatchesLeft} matches ({source}).";
         }
 
         string GetBadge(int playerId)
@@ -380,10 +403,8 @@ public partial class MyTeamPage : UserControl
                 GetNextMatches(player));
         }
 
-        List<OpponentTag> GetNextMatches(SquadPlayer player) => _season.Fixtures
-            .GetNextMatches(player.ClubId, ShortlistRow.MatchCount, from)
-            .Select(OpponentTag.For)
-            .ToList();
+        List<OpponentTag> GetNextMatches(SquadPlayer player) =>
+            MakeTags(_season.Fixtures.GetNextMatches(player.ClubId, ShortlistRow.MatchCount, from), Project(player));
 
         string GetBudgetWarning()
         {
@@ -407,6 +428,14 @@ public partial class MyTeamPage : UserControl
             _ => "Attackers",
         };
     }
+
+    private PlayerProjection Project(SquadPlayer player) => _projections!.Project(
+        player,
+        Shortlist.Current.Estimates.TryGetValue(player.Code, out int estimate) ? estimate : null);
+
+    private List<OpponentTag> MakeTags(IEnumerable<Opponent> opponents, PlayerProjection projection) => opponents
+        .Select(opponent => OpponentTag.For(opponent, projection.GetPoints(opponent)))
+        .ToList();
 
     private string GetHint(bool isLocked)
     {

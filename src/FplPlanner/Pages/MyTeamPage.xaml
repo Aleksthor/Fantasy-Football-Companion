@@ -41,6 +41,12 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                <!-- The Viewbox shrinks the text to fit, for a double gameweek's "10.3 + 9.8 = 20.1 pts". -->
+                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center" Margin="0,3,0,0">
+                                    <TextBlock Text="{Binding Projection}" ToolTip="{Binding ProjectionDetails}"
+                                               Foreground="{StaticResource TextBrush}" FontSize="13"
+                                               FontWeight="SemiBold" />
+                                </Viewbox>
                             </StackPanel>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -111,11 +117,15 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Width="48" Margin="0,0,2,0" Padding="0,2" CornerRadius="4"
-                                        Background="{Binding Background}" ToolTip="{Binding Details}">
-                                    <TextBlock Text="{Binding Text}" Foreground="{Binding Foreground}" FontSize="10.5"
-                                               FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                </Border>
+                                <!-- The opponent, with the projected points below. -->
+                                <StackPanel Width="48" Margin="0,0,2,0" ToolTip="{Binding Details}">
+                                    <Border Padding="0,2" CornerRadius="4" Background="{Binding Background}">
+                                        <TextBlock Text="{Binding Text}" Foreground="{Binding Foreground}" FontSize="10.5"
+                                                   FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Points}" Foreground="{StaticResource TextBrush}" FontSize="12"
+                                               HorizontalAlignment="Center" Margin="0,1,0,0" />
+                                </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

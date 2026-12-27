@@ -13,6 +13,7 @@ public record SeasonData(
     TeamPlan Plan,
     bool IsFreeHitTeam,
     FixtureList Fixtures,
+    LeagueTable Table,
     IReadOnlyDictionary<int, DateTimeOffset> Deadlines);
 
 /// <summary>Everything the Shortlist page needs.</summary>
@@ -93,6 +94,7 @@ public class FplClient
             plan,
             picks.ActiveChip == FreeHit,
             new FixtureList(await fixturesTask, bootstrap.Teams),
+            new LeagueTable(await fixturesTask, bootstrap.Teams),
             bootstrap.Events.ToDictionary(item => item.Id, item => item.DeadlineTime));
     }
 

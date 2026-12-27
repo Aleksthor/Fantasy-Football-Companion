@@ -18,6 +18,8 @@ public enum CardState
 }
 
 /// <summary>One player as drawn on the My Team page.</summary>
+/// <param name="Projection">The points expected this gameweek, such as "5.2 pts". Empty once the match is played.</param>
+/// <param name="ProjectionDetails">Where the projection comes from.</param>
 public record PlayerCard(
     int PlayerId,
     string Name,
@@ -25,11 +27,14 @@ public record PlayerCard(
     decimal Price,
     string Badge,
     IReadOnlyList<OpponentTag> Opponents,
+    string Projection,
+    string ProjectionDetails,
     CardState State,
     bool CanClick);
 
 /// <summary>The coloured label that says who a player faces, such as "ARS (H)".</summary>
-public record OpponentTag(string Text, string Details, Brush Background, Brush Foreground)
+/// <param name="Points">The player's projected points in this match, or empty where the page has none.</param>
+public record OpponentTag(string Text, string Details, string Points, Brush Background, Brush Foreground)
 {
     // Index 0 is a blank gameweek; 1-5 are FPL's difficulty ratings, green to dark red.
     private static readonly Brush[] Backgrounds =
@@ -39,15 +44,17 @@ public record OpponentTag(string Text, string Details, Brush Background, Brush F
         [Brushes.White, Brushes.White, Brushes.Black, Brushes.Black, Brushes.Black, Brushes.White];
 
     public static OpponentTag NoMatch { get; } =
-        new("No match", "This player's club has no match in this gameweek.", Backgrounds[0], Foregrounds[0]);
+        new("No match", "This player's club has no match in this gameweek.", "", Backgrounds[0], Foregrounds[0]);
 
-    public static OpponentTag For(Opponent opponent)
+    /// <param name="points">The player's projected points in this match, on pages that show them.</param>
+    public static OpponentTag For(Opponent opponent, double? points = null)
     {
         int difficulty = Math.Clamp(opponent.Difficulty, 1, 5);
         string kickoff = opponent.Kickoff is DateTimeOffset time ? $"\n{time.LocalDateTime:ddd d MMM HH:mm}" : "";
         return new OpponentTag(
             $"{opponent.ShortName} ({(opponent.IsHome ? "H" : "A")})",
             $"{opponent.Name}, {(opponent.IsHome ? "home" : "away")}. Difficulty {difficulty} of 5.{kickoff}",
+            points is null ? "" : PlayerText.PerMatch(points),
             Backgrounds[difficulty],
             Foregrounds[difficulty]);
     }
