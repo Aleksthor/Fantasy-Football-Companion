@@ -91,8 +91,8 @@ public record Lineup(List<int> PlayerIds, int CaptainId, int ViceCaptainId)
 public class TeamPlan
 {
     public const int MaxFreeTransfers = 5;
-    private const int PointsPerExtraTransfer = 4;
-    private const int MaxPlayersPerClub = 3;
+    public const int PointsPerExtraTransfer = 4;
+    public const int MaxPlayersPerClub = 3;
 
     private readonly IReadOnlyDictionary<int, SquadPlayer> _players;
     private readonly Lineup _currentLineup;
@@ -161,6 +161,9 @@ public class TeamPlan
         Squad squad = GetSquad(gameweek);
         return squad.SellingPrices.Values.Sum() + squad.Bank;
     }
+
+    /// <summary>The players we own in this gameweek, with what we would get for each.</summary>
+    public IReadOnlyDictionary<int, decimal> GetOwnedPlayers(int gameweek) => GetSquad(gameweek).SellingPrices;
 
     /// <summary>What we get for a player we own in this gameweek.</summary>
     public decimal GetSellingPrice(int gameweek, int playerId) => GetSquad(gameweek).SellingPrices[playerId];
