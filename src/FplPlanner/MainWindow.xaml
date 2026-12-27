@@ -4,6 +4,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:pages="clr-namespace:FplPlanner.Pages"
         Title="FPL Planner"
+        Icon="/Assets/AppIcon.ico"
         Width="1400" Height="860"
         MinWidth="860" MinHeight="520"
         WindowStartupLocation="CenterScreen">
@@ -63,8 +64,12 @@
 
             <Border Grid.Column="0" Background="#33000000" Padding="12,24">
                 <StackPanel>
-                    <TextBlock Text="FPL Planner" Margin="14,0,0,20" Foreground="{StaticResource AccentBrush}"
-                               FontSize="18" FontWeight="Bold" />
+                    <StackPanel Orientation="Horizontal" Margin="8,0,0,20">
+                        <Image Source="/Assets/AppLogo.png" Width="36" Height="36" Margin="0,0,10,0"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock Text="FPL Planner" VerticalAlignment="Center"
+                                   Foreground="{StaticResource AccentBrush}" FontSize="18" FontWeight="Bold" />
+                    </StackPanel>
                     <RadioButton x:Name="MyTeamButton" Content="My team" IsChecked="True"
                                  Style="{StaticResource MenuButton}" />
                     <RadioButton x:Name="ShortlistButton" Content="Shortlist" Style="{StaticResource MenuButton}" />

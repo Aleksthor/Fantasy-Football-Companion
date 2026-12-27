@@ -6,7 +6,15 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The icon Windows shows on the .exe file, on shortcuts and in the taskbar. -->
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Packed inside the app, so the windows can show them. The .svg files are only the drawings they were made from. -->
+    <Resource Include="Assets\AppIcon.ico" />
+    <Resource Include="Assets\AppLogo.png" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- Google's solver, which finds the best team on the Optimal team page. -->
