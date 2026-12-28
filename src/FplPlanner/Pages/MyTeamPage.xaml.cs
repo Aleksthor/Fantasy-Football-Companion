@@ -8,6 +8,11 @@ namespace FplPlanner.Pages;
 
 public partial class MyTeamPage : UserControl
 {
+    private const int SuggestionCount = 3;
+
+    // The same as the short period on the Optimal team page.
+    private const int SuggestionGameweeks = 5;
+
     private readonly FplClient _fpl = new(new HttpClient());
     private readonly AppSettings _settings = AppSettings.Load();
 
@@ -98,6 +103,12 @@ public partial class MyTeamPage : UserControl
     {
         PlannedTransfer transfer = ((PlannedTransferRow)((Button)sender).DataContext).Transfer;
         ApplyTransferChange(_season!.Plan.UndoTransfer(_gameweek, transfer));
+    }
+
+    private void SuggestionButton_Click(object sender, RoutedEventArgs e)
+    {
+        PlannedTransfer transfer = ((SuggestionRow)((Button)sender).DataContext).Transfer;
+        ApplyTransferChange(_season!.Plan.Transfer(_gameweek, transfer.OutId, transfer.InId));
     }
 
     private void ApplyTransferChange(IReadOnlyList<PlannedTransfer> removed)
@@ -333,6 +344,7 @@ public partial class MyTeamPage : UserControl
         _projections = new MatchProjections(_season.Table, LeaguePrediction.Current, _season.Fixtures, FormBook.Current);
         ShowValue(plan);
         ShowTransfers();
+        ShowSuggestions();
 
         HashSet<int> arrivals = plan.GetTransfers(_gameweek).Select(transfer => transfer.InId).ToHashSet();
         List<PlayerCard> starters = lineup.Starters.Select(MakeCard).ToList();
@@ -552,6 +564,65 @@ public partial class MyTeamPage : UserControl
             PlayerPosition.Midfielder => "Midfielders",
             _ => "Attackers",
         };
+    }
+
+    /// <summary>Redraws the box under the team: the best transfers to add to what is already planned.</summary>
+    private void ShowSuggestions()
+    {
+        TeamPlan plan = _season!.Plan;
+        if (plan.IsLocked(_gameweek))
+        {
+            SuggestionPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        SuggestionPanel.Visibility = Visibility.Visible;
+        int lastGameweek = Math.Min(plan.LastGameweek, _gameweek + SuggestionGameweeks - 1);
+        string period = lastGameweek == _gameweek ? $"gameweek {_gameweek}" : $"gameweeks {_gameweek} to {lastGameweek}";
+
+        List<SquadPlayer> shortlisted = plan.AllPlayers
+            .Where(player => Shortlist.Current.PlayerCodes.Contains(player.Code))
+            .ToList();
+        var suggester = new TransferSuggester(plan, _gameweek, SuggestionGameweeks, GetPoints);
+        List<SuggestionRow> rows = suggester.FindBest(shortlisted, SuggestionCount).Select(MakeRow).ToList();
+        SuggestionList.ItemsSource = rows;
+        SuggestionPeriodText.Text = rows.Count == 0 ? "" : $"Points gained in {period}, after any hit. Click one to plan it.";
+
+        NoSuggestionText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        NoSuggestionText.Text =
+            shortlisted.Count == 0 ? "Add players to your shortlist to get suggestions."
+            : plan.FindFirstOverBudget() is not null ? "Your plan is over budget, and no single transfer from your shortlist fixes that and gains points."
+            : $"No transfer from your shortlist gains points in {period}, after any hit.";
+
+        double GetPoints(SquadPlayer player, int gameweek)
+        {
+            PlayerProjection projection = Project(player);
+            return _season.Fixtures.GetOpponents(player.ClubId, gameweek)
+                .Sum(opponent => projection.GetPoints(opponent) ?? 0);
+        }
+
+        SuggestionRow MakeRow(SuggestedTransfer suggestion)
+        {
+            string outName = NameOf(suggestion.Transfer.OutId);
+            string inName = NameOf(suggestion.Transfer.InId);
+            string points = PlayerText.PerMatch(suggestion.Points);
+            string hit = suggestion.Hit switch
+            {
+                > 0 => $"Includes -{suggestion.Hit} hit",
+                < 0 => $"Saves a {-suggestion.Hit} point hit",
+                _ => "No hit",
+            };
+            return new SuggestionRow(
+                suggestion.Transfer,
+                outName,
+                inName,
+                $"+{points}",
+                $"{hit}, {PlayerText.Money(suggestion.Bank)} left",
+                HasHit: suggestion.Hit > 0,
+                $"Sell {outName} and buy {inName}: your team gets {points} more points in {period}, "
+                    + "with the best eleven and captain each gameweek.\n"
+                    + "Each suggestion is worked out on its own, on top of the transfers you have planned.");
+        }
     }
 
     private PlayerProjection Project(SquadPlayer player) => _projections!.Project(

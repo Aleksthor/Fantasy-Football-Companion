@@ -316,6 +316,69 @@
                 </StackPanel>
             </StackPanel>
 
+            <!-- The best transfers to add to the plan. Outside the ScrollViewer, so that it is always in view. -->
+            <Border x:Name="SuggestionPanel" DockPanel.Dock="Bottom" Margin="0,8,0,0" Padding="10,8" CornerRadius="8"
+                    Background="#33000000">
+                <StackPanel>
+                    <DockPanel Margin="2,0,2,6">
+                        <TextBlock Text="Suggested transfers" Foreground="{StaticResource TextBrush}" FontSize="15"
+                                   FontWeight="SemiBold" />
+                        <TextBlock x:Name="SuggestionPeriodText" Style="{StaticResource ValueLabel}" Margin="10,0,0,0"
+                                   VerticalAlignment="Center" />
+                    </DockPanel>
+                    <TextBlock x:Name="NoSuggestionText" Style="{StaticResource SubtleText}" Margin="2,0" />
+                    <ItemsControl x:Name="SuggestionList" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <!-- Three equal columns, also when there are fewer suggestions. -->
+                                <UniformGrid Columns="3" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Click="SuggestionButton_Click" Cursor="Hand" ToolTip="{Binding Details}" Margin="2,0">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Row" Background="{StaticResource PanelBrush}" CornerRadius="6"
+                                                    Padding="8,5" BorderThickness="1" BorderBrush="Transparent">
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Points}" FontSize="18"
+                                                               Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold"
+                                                               Margin="6,0,0,0" VerticalAlignment="Center" />
+                                                    <StackPanel>
+                                                        <TextBlock Foreground="{StaticResource TextBrush}" FontSize="13"
+                                                                   TextTrimming="CharacterEllipsis">
+                                                            <Run Text="{Binding OutName, Mode=OneWay}" />
+                                                            <Run Text="→" Foreground="{StaticResource AccentBrush}" />
+                                                            <Run Text="{Binding InName, Mode=OneWay}" FontWeight="SemiBold" />
+                                                        </TextBlock>
+                                                        <TextBlock x:Name="Cost" Text="{Binding Cost}" FontSize="12"
+                                                                   Foreground="{StaticResource SubtleTextBrush}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding HasHit}" Value="True">
+                                                    <Setter TargetName="Cost" Property="Foreground"
+                                                            Value="{StaticResource WarningBrush}" />
+                                                </DataTrigger>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Row" Property="Background" Value="#40FFFFFF" />
+                                                </Trigger>
+                                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                                    <Setter TargetName="Row" Property="BorderBrush" Value="White" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel>
                     <ItemsControl x:Name="GoalkeeperRow" Style="{StaticResource PlayerRow}" />
