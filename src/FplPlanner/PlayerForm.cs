@@ -7,7 +7,8 @@ namespace FplPlanner;
 /// <param name="Short">Average of the last 5 matches, or null before the first match.</param>
 /// <param name="Long">Average of the last 15 matches, or null before the first match.</param>
 /// <param name="PastSeasons">Average of up to 5 past seasons, or null for a player who has none.</param>
-public record PlayerForm(int Matches, double? Short, double? Long, double? PastSeasons)
+/// <param name="FromPrice">What to expect from a player without past seasons, see <see cref="NewPlayerRate"/>. Null for everyone else.</param>
+public record PlayerForm(int Matches, double? Short, double? Long, double? PastSeasons, double? FromPrice = null)
 {
     // Change these numbers to tune the projections. They were checked against the first 17 gameweeks
     // of 2026/27, for the 200 most owned players, by projecting each player's next 5 matches.
@@ -21,6 +22,12 @@ public record PlayerForm(int Matches, double? Short, double? Long, double? PastS
     /// <summary>After this many matches, form and past seasons count the same. Before that, past seasons count more.</summary>
     private const double EvenAfterMatches = 10;
 
+    /// <summary>
+    /// The same for a player without past seasons. A starting price says less than real seasons do, so form
+    /// takes over sooner. Checked on the new players of 8 seasons.
+    /// </summary>
+    private const double NewPlayerEvenAfterMatches = 4;
+
     /// <summary>How much each past season counts, starting with last season.</summary>
     private static readonly double[] SeasonWeights = [5, 4, 3, 2, 1];
 
@@ -32,9 +39,12 @@ public record PlayerForm(int Matches, double? Short, double? Long, double? PastS
         Short is double shortForm && Long is double longForm ? double.Lerp(longForm, shortForm, ShortShare) : null;
 
     /// <summary>The points to expect in each match, or null if there is nothing to base them on yet.</summary>
-    public double? PointsPerMatch => Recent is double recent && PastSeasons is double past
-        ? double.Lerp(past, recent, Matches / (Matches + EvenAfterMatches))
-        : Recent ?? PastSeasons;
+    public double? PointsPerMatch => Recent is double recent && Start is double start
+        ? double.Lerp(start, recent, Matches / (Matches + (PastSeasons is null ? NewPlayerEvenAfterMatches : EvenAfterMatches)))
+        : Recent ?? Start;
+
+    /// <summary>What to expect before the first match of the season.</summary>
+    private double? Start => PastSeasons ?? FromPrice;
 
     /// <param name="points">The points in each match this season, oldest first.</param>
     /// <param name="pastSeasons">See <see cref="AverageSeasons"/>.</param>

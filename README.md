@@ -24,11 +24,11 @@ To load your team, type your FPL ID on the **My team** page and press **Save**. 
 ## How points are projected
 
 1. **Form**: 60% the last 5 matches and 40% the last 15. Matches a player missed count as 0.
-2. **Past seasons**: the average of up to 5 seasons, where newer ones count more. Seasons a player wasn't in are skipped.
-3. **Together**: before gameweek 1 only past seasons count. After 10 matches it's half form and half past seasons, and form keeps growing from there.
+2. **Past seasons**: the average of up to 5 seasons, where newer ones count more. Seasons a player wasn't in are skipped. A player with no past seasons gets what new players at the same position and starting price have scored before.
+3. **Together**: before gameweek 1 only past seasons count. After 10 matches it's half form and half past seasons, and form keeps growing from there. For players with no past seasons, form takes over sooner: it's half and half after 4 matches.
 4. **Your estimate**, if you typed one, counts fully before gameweek 1 and fades to nothing by the end of the season.
 
-That gives a rate per match, which is then shared out over the remaining matches. Home matches, and matches against teams you expect to finish low, get more. The numbers to tune are at the top of `PlayerForm.cs` and `MatchProjections.cs`.
+That gives a rate per match, which is then shared out over the remaining matches. Home matches, and matches against teams you expect to finish low, get more. The numbers to tune are at the top of `PlayerForm.cs`, `NewPlayerRate.cs` and `MatchProjections.cs`.
 
 Your FPL ID, planned substitutions and transfers, shortlist, estimates and final table are saved in `%AppData%\FplPlanner`.
 

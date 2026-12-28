@@ -112,7 +112,10 @@ public static class PlayerText
     /// <summary>The averages a projection is made from.</summary>
     public static string Form(PlayerForm form) =>
         $"Points per match: {PerMatch(form.Short)} in the last {PlayerForm.ShortMatches}, "
-            + $"{PerMatch(form.Long)} in the last {PlayerForm.LongMatches}, {PerMatch(form.PastSeasons)} in past seasons.";
+            + $"{PerMatch(form.Long)} in the last {PlayerForm.LongMatches}, "
+            + (form.FromPrice is double rate
+                ? $"{PerMatch(rate)} expected from their starting price."
+                : $"{PerMatch(form.PastSeasons)} in past seasons.");
 
     /// <summary>An amount in millions, such as "£7.5m" or "-£0.5m".</summary>
     public static string Money(decimal millions) =>

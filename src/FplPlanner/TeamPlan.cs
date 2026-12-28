@@ -12,7 +12,7 @@ public enum PlayerPosition
 }
 
 /// <summary>
-/// One player. Prices are in millions. Code is the number the shortlist remembers players by.
+/// One player. Prices are in millions, and StartPrice is from when FPL added the player. Code is the number the shortlist remembers players by.
 /// CanBuy is false for players who have left the league.
 /// </summary>
 public record SquadPlayer(
@@ -23,9 +23,10 @@ public record SquadPlayer(
     string Club,
     PlayerPosition Position,
     decimal Price,
+    decimal StartPrice,
     decimal SellingPrice,
     int Points,
-    bool CanBuy);
+    bool CanBuy) : IFormPlayer;
 
 /// <summary>One planned transfer: who leaves and who arrives.</summary>
 public record PlannedTransfer(int OutId, int InId);
