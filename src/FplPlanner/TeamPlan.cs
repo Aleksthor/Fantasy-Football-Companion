@@ -132,6 +132,26 @@ public class TeamPlan
         _startingFreeTransfers = freeTransfers;
     }
 
+    /// <summary>A second plan that starts out the same, for trying something without touching this one.</summary>
+    public TeamPlan Copy()
+    {
+        var copy = new TeamPlan(
+            _players, CurrentGameweek, LastGameweek, _currentLineup, _startingPoint, _startingBank, _startingFreeTransfers);
+
+        // The line-ups and transfer lists are always replaced and never edited, so both plans can share them.
+        foreach ((int gameweek, Lineup lineup) in _changes)
+        {
+            copy._changes[gameweek] = lineup;
+        }
+
+        foreach ((int gameweek, List<PlannedTransfer> transfers) in _transfers)
+        {
+            copy._transfers[gameweek] = transfers;
+        }
+
+        return copy;
+    }
+
     public int CurrentGameweek { get; }
     public int LastGameweek { get; }
 
@@ -235,6 +255,9 @@ public class TeamPlan
     /// <summary>The points FPL takes away for transfers beyond the free ones, known as a "hit".</summary>
     public int GetHit(int gameweek) =>
         Math.Max(0, GetTransfers(gameweek).Count - GetFreeTransfers(gameweek)) * PointsPerExtraTransfer;
+
+    /// <summary>The points hits of all planned gameweeks together.</summary>
+    public int GetTotalHit() => _transfers.Keys.Sum(GetHit);
 
     /// <summary>The free transfers left for the gameweek after one that used this many.</summary>
     public static int NextFreeTransfers(int free, int used) => Math.Min(MaxFreeTransfers, Math.Max(0, free - used) + 1);

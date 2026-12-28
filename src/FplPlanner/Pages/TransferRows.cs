@@ -21,6 +21,12 @@ public record TransferRow(
 /// <summary>The shortlisted players of one position.</summary>
 public record TransferSection(string Title, IReadOnlyList<TransferRow> Rows);
 
+/// <summary>One suggested transfer in the box under the team, as text ready to draw.</summary>
+/// <param name="Cost">Whether it is free or takes a points hit, and what is left in the bank.</param>
+/// <param name="HasHit">Draws the cost in red.</param>
+public record SuggestionRow(
+    PlannedTransfer Transfer, string OutName, string InName, string Points, string Cost, bool HasHit, string Details);
+
 /// <summary>A transfer already planned for the gameweek on screen.</summary>
 public record PlannedTransferRow(PlannedTransfer Transfer, string OutName, string InName, string Prices)
 {

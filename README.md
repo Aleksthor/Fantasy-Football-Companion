@@ -16,7 +16,7 @@ To load your team, type your FPL ID on the **My team** page and press **Save**. 
 
 ## Pages
 
-- **My team**: your squad for each gameweek, who each player faces, projected points for each match, planned substitutions and transfers from your shortlist, with free transfers, points hits, budget and team value. The transfer list is sorted by projected points in the next five matches. Go back to a finished gameweek to see the points each player got.
+- **My team**: your squad for each gameweek, who each player faces, projected points for each match, planned substitutions and transfers from your shortlist, with free transfers, points hits, budget and team value. The transfer list is sorted by projected points in the next five matches. A box under the team suggests the three best transfers to add to your plan, by projected points gained over five gameweeks after any points hit. Go back to a finished gameweek to see the points each player got.
 - **Shortlist**: players you are keeping an eye on, one list per position, with their stats, next five matches with projected points, projected finish and your own estimate.
 - **Teams**: the league table now and where each team ends up at the same rate, next to your own final table, where you drag teams into place and type a points range.
 - **Optimal team**: the teams with the most projected points, over the next five gameweeks and the rest of the season. One tab picks 15 players from your shortlist as if transfers were free. The other finds the best transfers from your real team, minus points hits. Both stay within what you can spend.
