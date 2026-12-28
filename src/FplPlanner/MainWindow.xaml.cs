@@ -18,6 +18,9 @@ public partial class MainWindow : Window
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
     }
 
+    // Same as clicking Shortlist in the menu: the pages follow the menu buttons.
+    private void MyTeamPage_ShortlistRequested(object? sender, EventArgs e) => ShortlistButton.IsChecked = true;
+
     // The tighter direction decides the scale, so the pages always have at least the room they are designed for.
     private void ScreenArea_SizeChanged(object sender, SizeChangedEventArgs e)
     {

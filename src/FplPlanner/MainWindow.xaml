@@ -81,7 +81,7 @@
             <!-- All four pages sit on top of each other, and each one shows only while its button is chosen.
                  A hidden page keeps its state, so nothing is lost when you switch. -->
             <Grid Grid.Column="1" Margin="24">
-                <pages:MyTeamPage
+                <pages:MyTeamPage ShortlistRequested="MyTeamPage_ShortlistRequested"
                     Visibility="{Binding IsChecked, ElementName=MyTeamButton, Converter={StaticResource ShowWhenTrue}}" />
                 <pages:ShortlistPage
                     Visibility="{Binding IsChecked, ElementName=ShortlistButton, Converter={StaticResource ShowWhenTrue}}" />

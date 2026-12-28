@@ -23,6 +23,9 @@ public partial class MyTeamPage : UserControl
     private int? _selectedPlayerId;
     private bool _hasStarted;
 
+    /// <summary>Raised when the user wants to go to the Shortlist page. The window owns the menu, so it does the switching.</summary>
+    public event EventHandler? ShortlistRequested;
+
     public MyTeamPage()
     {
         // Builds the page described in MyTeamPage.xaml.
@@ -83,6 +86,9 @@ public partial class MyTeamPage : UserControl
             ApplyTransferChange(_season!.Plan.Transfer(_gameweek, selling, buying));
         }
     }
+
+    private void OpenShortlistButton_Click(object sender, RoutedEventArgs e) =>
+        ShortlistRequested?.Invoke(this, EventArgs.Empty);
 
     private void UndoTransferButton_Click(object sender, RoutedEventArgs e)
     {
@@ -430,12 +436,17 @@ public partial class MyTeamPage : UserControl
             .ToList();
         TransferList.ItemsSource = sections;
 
+        SetOptionalText(ShortlistTitleText, (sections.Count, selling) switch
+        {
+            (0, null) => "Your shortlist is empty",
+            (0, _) => $"No {PositionTitle(selling.Position).ToLowerInvariant()} on your shortlist",
+            _ => "",
+        });
         ShortlistHintText.Text = (sections.Count, selling) switch
         {
-            (0, null) => "Your shortlist is empty. Add players on the Shortlist page.",
-            (0, _) => "Nobody in this position is on your shortlist. Add players on the Shortlist page.",
-            (_, null) => "Click a player in your team to sell them for one of these.",
-            _ => "Buy from your shortlist, most points in the next 5 first",
+            (0, _) => "You can only buy players who are on your shortlist. Add the ones you like, and they show up here.",
+            (_, null) => "Only players on your shortlist show up here. Click a player in your team to sell them for one of these.",
+            _ => "Only players on your shortlist show up here, most points in the next 5 matches first.",
         };
 
         TransferRow MakeSellingRow(SquadPlayer player) => new(
