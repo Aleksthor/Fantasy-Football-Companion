@@ -189,16 +189,16 @@ public partial class MyTeamPage : UserControl
     private async Task<bool> LoadFormAsync(SeasonData season, bool refresh)
     {
         TeamPlan plan = season.Plan;
-        IEnumerable<int> team = Enumerable
+        HashSet<int> team = Enumerable
             .Range(plan.CurrentGameweek, plan.LastGameweek - plan.CurrentGameweek + 1)
-            .SelectMany(gameweek => plan.GetLineup(gameweek).PlayerIds);
-        IEnumerable<int> shortlist = plan.AllPlayers
-            .Where(player => Shortlist.Current.PlayerCodes.Contains(player.Code))
-            .Select(player => player.Id);
+            .SelectMany(gameweek => plan.GetLineup(gameweek).PlayerIds)
+            .ToHashSet();
+        IEnumerable<SquadPlayer> players = plan.AllPlayers
+            .Where(player => team.Contains(player.Id) || Shortlist.Current.PlayerCodes.Contains(player.Code));
 
         try
         {
-            await FormBook.Current.LoadAsync(_fpl, team.Concat(shortlist), season.Fixtures, refresh);
+            await FormBook.Current.LoadAsync(_fpl, players, season.Fixtures, refresh);
             return true;
         }
         catch (FplException error)

@@ -152,6 +152,7 @@ public class FplClient
                 (PlayerPosition)player.ElementType,
                 player.CanSelect,
                 ToMillions(player.NowCost),
+                ToMillions(player.NowCost - player.CostChangeStart),
                 player.TotalPoints,
                 player.Minutes,
                 player.SavesPer90,
@@ -213,6 +214,7 @@ public class FplClient
                 clubs.GetValueOrDefault(player.Team, "?"),
                 (PlayerPosition)player.ElementType,
                 ToMillions(player.NowCost),
+                ToMillions(player.NowCost - player.CostChangeStart),
                 ToMillions(SellingPrice(paid, player.NowCost)),
                 player.TotalPoints,
                 player.CanSelect);

@@ -1,6 +1,6 @@
 namespace FplPlanner;
 
-/// <summary>One player's season so far. The price is in millions. Id is only valid for one season.</summary>
+/// <summary>One player's season so far. Prices are in millions, and StartPrice is from when FPL added the player. Id is only valid for one season.</summary>
 public record PlayerStats(
     int Id,
     int Code,
@@ -12,12 +12,13 @@ public record PlayerStats(
     PlayerPosition Position,
     bool CanBuy,
     decimal Price,
+    decimal StartPrice,
     int Points,
     int Minutes,
     double SavesPer90,
     double DefconPer90,
     double ExpectedGoalsPer90,
-    double ExpectedAssistsPer90);
+    double ExpectedAssistsPer90) : IFormPlayer;
 
 public static class PlayerStatsExtensions
 {

@@ -131,7 +131,7 @@ public partial class ShortlistPage : UserControl
 
     private Task LoadFormAsync(PlayerPool pool, bool refresh) => FormBook.Current.LoadAsync(
         _fpl,
-        pool.Players.Where(player => _shortlist.PlayerCodes.Contains(player.Code)).Select(player => player.Id),
+        pool.Players.Where(player => _shortlist.PlayerCodes.Contains(player.Code)),
         pool.Fixtures,
         refresh);
 

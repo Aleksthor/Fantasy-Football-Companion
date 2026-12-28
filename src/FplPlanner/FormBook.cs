@@ -1,5 +1,13 @@
 namespace FplPlanner;
 
+/// <summary>What the book needs to know about a player. Both <see cref="SquadPlayer"/> and <see cref="PlayerStats"/> have it.</summary>
+public interface IFormPlayer
+{
+    int Id { get; }
+    PlayerPosition Position { get; }
+    decimal StartPrice { get; }
+}
+
 /// <summary>
 /// The form of every player we have needed so far. FPL has a separate download for each player,
 /// so each one is only fetched when a page needs it, and then kept until the app closes or you refresh.
@@ -18,20 +26,20 @@ public class FormBook
     public PlayerForm? Find(int playerId) => _forms.GetValueOrDefault(playerId);
 
     /// <summary>Downloads the form of these players. Unless you refresh, players already in the book are skipped.</summary>
-    public async Task LoadAsync(FplClient fpl, IEnumerable<int> playerIds, FixtureList fixtures, bool refresh = false)
+    public async Task LoadAsync(FplClient fpl, IEnumerable<IFormPlayer> players, FixtureList fixtures, bool refresh = false)
     {
-        List<int> wanted = playerIds.Distinct().Where(id => refresh || !_forms.ContainsKey(id)).ToList();
-        foreach (int[] batch in wanted.Chunk(MaxDownloads))
+        List<IFormPlayer> wanted = players.DistinctBy(player => player.Id).Where(player => refresh || !_forms.ContainsKey(player.Id)).ToList();
+        foreach (IFormPlayer[] batch in wanted.Chunk(MaxDownloads))
         {
-            PlayerSummaryDto[] summaries = await Task.WhenAll(batch.Select(fpl.GetPlayerSummaryAsync));
-            foreach ((int id, PlayerSummaryDto summary) in batch.Zip(summaries))
+            PlayerSummaryDto[] summaries = await Task.WhenAll(batch.Select(player => fpl.GetPlayerSummaryAsync(player.Id)));
+            foreach ((IFormPlayer player, PlayerSummaryDto summary) in batch.Zip(summaries))
             {
-                _forms[id] = MakeForm(summary, fixtures);
+                _forms[player.Id] = MakeForm(player, summary, fixtures);
             }
         }
     }
 
-    private static PlayerForm MakeForm(PlayerSummaryDto summary, FixtureList fixtures)
+    private static PlayerForm MakeForm(IFormPlayer player, PlayerSummaryDto summary, FixtureList fixtures)
     {
         // A match that is still being played would look like a bad one, so wait until it is over.
         List<int> points = summary.History
@@ -39,6 +47,9 @@ public class FormBook
             .OrderBy(match => match.KickoffTime)
             .Select(match => match.TotalPoints)
             .ToList();
-        return PlayerForm.From(points, PlayerForm.AverageSeasons(summary.HistoryPast, fixtures.SeasonStart));
+        PlayerForm form = PlayerForm.From(points, PlayerForm.AverageSeasons(summary.HistoryPast, fixtures.SeasonStart));
+        return form.PastSeasons is null
+            ? form with { FromPrice = NewPlayerRate.GetPointsPerMatch(player.Position, player.StartPrice) }
+            : form;
     }
 }

@@ -93,7 +93,7 @@ public partial class OptimalTeamPage : UserControl
             }
 
             // Players may have been added to the shortlist since last time.
-            await FormBook.Current.LoadAsync(_fpl, FindCandidates(_season).Select(player => player.Id), _season.Fixtures, download);
+            await FormBook.Current.LoadAsync(_fpl, FindCandidates(_season), _season.Fixtures, download);
             if (update != _latestUpdate)
             {
                 return;
