@@ -274,8 +274,18 @@
                                         Focusable="False" />
                     </StackPanel>
 
-                    <TextBlock x:Name="ShortlistHintText" DockPanel.Dock="Top" Margin="0,0,8,8"
-                               Style="{StaticResource ValueLabel}" />
+                    <!-- Says that this list comes from the shortlist, and what to do when there is nobody to show. -->
+                    <Border DockPanel.Dock="Top" Margin="0,0,8,8" Padding="10,8" CornerRadius="6"
+                            Background="{StaticResource PanelBrush}">
+                        <StackPanel>
+                            <TextBlock x:Name="ShortlistTitleText" Foreground="{StaticResource AccentBrush}" FontSize="15"
+                                       FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4" />
+                            <TextBlock x:Name="ShortlistHintText" Foreground="{StaticResource TextBrush}" FontSize="13"
+                                       TextWrapping="Wrap" />
+                            <Button Content="Add players to shortlist" Click="OpenShortlistButton_Click"
+                                    HorizontalAlignment="Left" Margin="0,8,0,0" Padding="10,3" FontSize="13" Cursor="Hand" />
+                        </StackPanel>
+                    </Border>
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="TransferList" ItemTemplate="{StaticResource TransferSectionTemplate}"
