@@ -8,7 +8,7 @@ namespace FplPlanner.Pages;
 /// <see cref="Text"/>, and PropertyChanged tells the page to redraw
 /// <see cref="PerMatch"/> and <see cref="NextPoints"/>.
 /// </summary>
-/// <param name="projectNext">Works out the points in the next matches from an estimate, or from the same rate if there is none.</param>
+/// <param name="projectNext">Works out the points in the next matches from an estimate, or without one if the box is empty.</param>
 public class EstimateInput(int playerCode, SeasonOutlook outlook, Func<int?, double?> projectNext, int? points) : INotifyPropertyChanged
 {
     private string _text = points?.ToString(CultureInfo.InvariantCulture) ?? "";

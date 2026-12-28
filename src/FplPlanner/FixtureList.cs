@@ -21,9 +21,17 @@ public class FixtureList
     // Every match of the season, by club.
     private readonly ILookup<int, Opponent> _matches;
 
+    private readonly HashSet<int> _playedMatchIds;
+
+    /// <summary>The year the season started, such as 2026 for 2026/27.</summary>
+    public int SeasonStart { get; }
+
     public FixtureList(IReadOnlyCollection<FixtureDto> fixtures, IEnumerable<ClubDto> clubs)
     {
         Dictionary<int, ClubDto> clubsById = clubs.ToDictionary(club => club.Id);
+
+        _playedMatchIds = fixtures.Where(match => match.FinishedProvisional).Select(match => match.Id).ToHashSet();
+        SeasonStart = (fixtures.Min(match => match.KickoffTime) ?? DateTimeOffset.Now).Year;
 
         // Each match is stored twice, once for the home club and once for the away club.
         _matches = fixtures
@@ -53,6 +61,8 @@ public class FixtureList
 
     /// <summary>All the club's matches this season, including postponed ones without a gameweek.</summary>
     public IEnumerable<Opponent> GetMatches(int clubId) => _matches[clubId];
+
+    public bool IsPlayed(int matchId) => _playedMatchIds.Contains(matchId);
 
     /// <summary>
     /// The club's next matches that have not kicked off yet, soonest first. These are matches, not
