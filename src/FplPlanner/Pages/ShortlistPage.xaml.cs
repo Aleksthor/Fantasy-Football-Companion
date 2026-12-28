@@ -83,12 +83,23 @@ public partial class ShortlistPage : UserControl
         SaveShortlist();
     }
 
-    private void PickerRow_Click(object sender, RoutedEventArgs e)
+    private async void PickerRow_Click(object sender, RoutedEventArgs e)
     {
         _shortlist.PlayerCodes.Add(((PickerRow)((Button)sender).DataContext).PlayerCode);
         SaveShortlist();
         ShowSections();
         ShowPicker(false);
+
+        // The new player shows the same-rate projection until their form is here.
+        try
+        {
+            await LoadFormAsync(_pool!, refresh: false);
+            ShowSections();
+        }
+        catch (FplException error)
+        {
+            StatusText.Text = error.Message;
+        }
     }
 
     private void CancelButton_Click(object sender, RoutedEventArgs e) => ShowPicker(false);
@@ -102,7 +113,9 @@ public partial class ShortlistPage : UserControl
 
         try
         {
-            _pool = await _fpl.GetPlayerPoolAsync();
+            PlayerPool pool = await _fpl.GetPlayerPoolAsync();
+            await LoadFormAsync(pool, refresh: true);
+            _pool = pool;
             StatusText.Text = "";
             ShowSections();
         }
@@ -115,6 +128,12 @@ public partial class ShortlistPage : UserControl
             RefreshButton.IsEnabled = true;
         }
     }
+
+    private Task LoadFormAsync(PlayerPool pool, bool refresh) => FormBook.Current.LoadAsync(
+        _fpl,
+        pool.Players.Where(player => _shortlist.PlayerCodes.Contains(player.Code)).Select(player => player.Id),
+        pool.Fixtures,
+        refresh);
 
     private void SaveShortlist()
     {
@@ -139,7 +158,7 @@ public partial class ShortlistPage : UserControl
     private void ShowSections()
     {
         DateTimeOffset now = DateTimeOffset.Now;
-        var projections = new MatchProjections(_pool!.Table, LeaguePrediction.Current, _pool.Fixtures);
+        var projections = new MatchProjections(_pool!.Table, LeaguePrediction.Current, _pool.Fixtures, FormBook.Current);
         ILookup<PlayerPosition, PlayerStats> players = _pool.Players
             .Where(player => _shortlist.PlayerCodes.Contains(player.Code))
             .BestFirst()

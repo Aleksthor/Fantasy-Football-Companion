@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace FplPlanner;
@@ -82,6 +83,18 @@ public record LivePlayerDto(int Id, LiveStatsDto Stats, List<LiveMatchDto> Expla
 public record LiveStatsDto(int TotalPoints, int Minutes);
 
 public record LiveMatchDto(int Fixture);
+
+/// <summary>From element-summary/{id}/ : one player's matches this season, and their totals from earlier seasons.</summary>
+public record PlayerSummaryDto(List<PlayedMatchDto> History, List<PastSeasonDto> HistoryPast);
+
+/// <summary>One club match. The player gets 0 points for a match they did not play in.</summary>
+public record PlayedMatchDto(int Fixture, DateTimeOffset KickoffTime, int TotalPoints);
+
+/// <summary>SeasonName is written like "2025/26".</summary>
+public record PastSeasonDto(string SeasonName, int TotalPoints, int Minutes)
+{
+    public int StartYear => int.Parse(SeasonName.AsSpan(0, 4), CultureInfo.InvariantCulture);
+}
 
 /// <summary>
 /// From fixtures/ : one match. Event is null while a postponed match has no gameweek.

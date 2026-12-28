@@ -17,11 +17,18 @@ To load your team, type your FPL ID on the **My team** page and press **Save**. 
 ## Pages
 
 - **My team**: your squad for each gameweek, who each player faces, projected points for each match, planned substitutions and transfers from your shortlist, with free transfers, points hits, budget and team value. The transfer list is sorted by projected points in the next five matches. Go back to a finished gameweek to see the points each player got.
-- **Shortlist**: players you are keeping an eye on, one list per position, with their stats, next five matches with projected points, projected points finish and your own estimate.
+- **Shortlist**: players you are keeping an eye on, one list per position, with their stats, next five matches with projected points, projected finish and your own estimate.
 - **Teams**: the league table now and where each team ends up at the same rate, next to your own final table, where you drag teams into place and type a points range.
 - **Optimal team**: the teams with the most projected points, over the next five gameweeks and the rest of the season. One tab picks 15 players from your shortlist as if transfers were free. The other finds the best transfers from your real team, minus points hits. Both stay within what you can spend.
 
-Projected points share out what a player has left of your estimate (or their same-rate finish) over their remaining matches. Home matches, and matches against teams you expect to finish low, get more. The numbers to tune are at the top of `MatchProjections.cs`.
+## How points are projected
+
+1. **Form**: 60% the last 5 matches and 40% the last 15. Matches a player missed count as 0.
+2. **Past seasons**: the average of up to 5 seasons, where newer ones count more. Seasons a player wasn't in are skipped.
+3. **Together**: before gameweek 1 only past seasons count. After 10 matches it's half form and half past seasons, and form keeps growing from there.
+4. **Your estimate**, if you typed one, counts fully before gameweek 1 and fades to nothing by the end of the season.
+
+That gives a rate per match, which is then shared out over the remaining matches. Home matches, and matches against teams you expect to finish low, get more. The numbers to tune are at the top of `PlayerForm.cs` and `MatchProjections.cs`.
 
 Your FPL ID, planned substitutions and transfers, shortlist, estimates and final table are saved in `%AppData%\FplPlanner`.
 
