@@ -142,6 +142,7 @@ public class FplClient
         Dictionary<int, ClubDto> clubs = bootstrap.Teams.ToDictionary(club => club.Id);
         List<PlayerStats> players = bootstrap.Elements
             .Select(player => new PlayerStats(
+                player.Id,
                 player.Code,
                 player.WebName,
                 $"{player.FirstName} {player.SecondName}",
@@ -164,6 +165,10 @@ public class FplClient
             new FixtureList(await fixturesTask, bootstrap.Teams),
             new LeagueTable(await fixturesTask, bootstrap.Teams));
     }
+
+    /// <summary>Loads one player's matches this season and their earlier seasons.</summary>
+    public Task<PlayerSummaryDto> GetPlayerSummaryAsync(int playerId) =>
+        GetAsync<PlayerSummaryDto>($"element-summary/{playerId}/", "FPL has no history for one of the players.");
 
     /// <summary>Works out the league table from every result so far. This needs no FPL ID.</summary>
     public async Task<LeagueTable> GetLeagueTableAsync()

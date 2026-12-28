@@ -92,6 +92,13 @@ public partial class OptimalTeamPage : UserControl
                 return;
             }
 
+            // Players may have been added to the shortlist since last time.
+            await FormBook.Current.LoadAsync(_fpl, FindCandidates(_season).Select(player => player.Id), _season.Fixtures, download);
+            if (update != _latestUpdate)
+            {
+                return;
+            }
+
             StatusText.Text = "Finding the best teams...";
             List<Candidate> candidates = MakeCandidates(_season);
 
@@ -132,14 +139,21 @@ public partial class OptimalTeamPage : UserControl
     }
 
     /// <summary>Everyone who can be in a team: the players you own, and the shortlisted ones you can buy.</summary>
+    private static IEnumerable<SquadPlayer> FindCandidates(SeasonData season)
+    {
+        IReadOnlyDictionary<int, decimal> owned = season.Plan.GetOwnedPlayers(season.Plan.CurrentGameweek);
+        return season.Plan.AllPlayers
+            .Where(player => owned.ContainsKey(player.Id) || (player.CanBuy && IsShortlisted(player)));
+    }
+
+    /// <summary>The candidates with their price and their projected points in each gameweek left.</summary>
     private static List<Candidate> MakeCandidates(SeasonData season)
     {
         TeamPlan plan = season.Plan;
-        var projections = new MatchProjections(season.Table, LeaguePrediction.Current, season.Fixtures);
+        var projections = new MatchProjections(season.Table, LeaguePrediction.Current, season.Fixtures, FormBook.Current);
         IReadOnlyDictionary<int, decimal> owned = plan.GetOwnedPlayers(plan.CurrentGameweek);
 
-        return plan.AllPlayers
-            .Where(player => owned.ContainsKey(player.Id) || (player.CanBuy && IsShortlisted(player)))
+        return FindCandidates(season)
             .Select(player => new Candidate(
                 player,
                 owned.TryGetValue(player.Id, out decimal sellingPrice) ? sellingPrice : player.Price,

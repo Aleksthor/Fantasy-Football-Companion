@@ -28,9 +28,9 @@ public record ShortlistRow(
     string Minutes,
     IReadOnlyList<string> Stats,
     IReadOnlyList<OpponentTag> NextMatches,
-    string SameRateFinish,
-    string SameRatePerMatch,
-    string SameRateDetails,
+    string ProjectedFinish,
+    string ProjectedPerMatch,
+    string ProjectedDetails,
     EstimateInput Estimate)
 {
     public const int MatchCount = 5;
@@ -40,13 +40,13 @@ public record ShortlistRow(
     public string EstimateLabel => $"Your season total for {Name}";
 
     public string NextPointsDetails =>
-        $"{Name}'s projected points in the next {MatchCount} matches, from your estimate, or from the same rate if you have none.";
+        $"{Name}'s projected points in the next {MatchCount} matches, from form, past seasons and your estimate if you typed one.";
 
     public static ShortlistRow For(PlayerStats player, FixtureList fixtures, MatchProjections projections, int? estimate, DateTimeOffset now)
     {
         List<Opponent> nextMatches = fixtures.GetNextMatches(player.ClubId, MatchCount, now).ToList();
         (int played, int left) = fixtures.CountMatches(player.ClubId);
-        var outlook = new SeasonOutlook(player.Points, played, left);
+        PlayerProjection projection = projections.Project(player, null);
         return new ShortlistRow(
             player.Code,
             player.Name,
@@ -58,12 +58,12 @@ public record ShortlistRow(
             player.Minutes.ToString("N0", CultureInfo.InvariantCulture),
             GetStats(player).Select(stat => stat.ToString("0.00", CultureInfo.InvariantCulture)).ToList(),
             nextMatches.Select(opponent => OpponentTag.For(opponent)).ToList(),
-            PlayerText.Points(outlook.SameRateFinish),
-            PlayerText.PerMatch(outlook.PointsPerMatch),
-            $"{player.Points} points in {player.ClubName}'s {played} matches so far, {left} matches left.",
+            PlayerText.Points(player.Points + projection.PointsLeft),
+            PlayerText.PerMatch(projection.PointsPerMatch),
+            $"{player.Points} points so far, {left} matches left.\n{PlayerText.Form(projection.Form)}",
             new EstimateInput(
                 player.Code,
-                outlook,
+                new SeasonOutlook(player.Points, played, left),
                 points => projections.Project(player, points).GetTotal(nextMatches),
                 estimate));
     }
@@ -108,6 +108,11 @@ public static class PlayerText
 
     public static string PerMatch(double? points) =>
         points?.ToString("0.0", CultureInfo.InvariantCulture) ?? Unknown;
+
+    /// <summary>The averages a projection is made from.</summary>
+    public static string Form(PlayerForm form) =>
+        $"Points per match: {PerMatch(form.Short)} in the last {PlayerForm.ShortMatches}, "
+            + $"{PerMatch(form.Long)} in the last {PlayerForm.LongMatches}, {PerMatch(form.PastSeasons)} in past seasons.";
 
     /// <summary>An amount in millions, such as "£7.5m" or "-£0.5m".</summary>
     public static string Money(decimal millions) =>

@@ -1,7 +1,8 @@
 namespace FplPlanner;
 
-/// <summary>One player's season so far. The price is in millions.</summary>
+/// <summary>One player's season so far. The price is in millions. Id is only valid for one season.</summary>
 public record PlayerStats(
+    int Id,
     int Code,
     string Name,
     string FullName,

@@ -67,11 +67,15 @@ public partial class MyTeamPage : UserControl
     }
 
     // The shortlist, the estimates or the final table may have changed while another page was open.
-    private void Page_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    private async void Page_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        if (IsVisible && _season is not null)
+        if (IsVisible && _season is SeasonData season)
         {
             ShowGameweek();
+            if (await LoadFormAsync(season, refresh: false) && season == _season)
+            {
+                ShowGameweek();
+            }
         }
     }
 
@@ -159,6 +163,8 @@ public partial class MyTeamPage : UserControl
                 StatusText.Text = DescribeRemoved(removed);
             }
 
+            await LoadFormAsync(season, refresh: true);
+
             // Open on the gameweek that comes next, because that is the one to plan.
             await GoToGameweekAsync(season.Plan.CurrentGameweek + 1);
         }
@@ -173,6 +179,32 @@ public partial class MyTeamPage : UserControl
         finally
         {
             SaveButton.IsEnabled = true;
+        }
+    }
+
+    /// <summary>
+    /// Downloads the form of the shortlist and of everyone in the team, now or in the plan. If that fails, there is
+    /// a message on screen, and the players that are missing show the same-rate projection.
+    /// </summary>
+    private async Task<bool> LoadFormAsync(SeasonData season, bool refresh)
+    {
+        TeamPlan plan = season.Plan;
+        IEnumerable<int> team = Enumerable
+            .Range(plan.CurrentGameweek, plan.LastGameweek - plan.CurrentGameweek + 1)
+            .SelectMany(gameweek => plan.GetLineup(gameweek).PlayerIds);
+        IEnumerable<int> shortlist = plan.AllPlayers
+            .Where(player => Shortlist.Current.PlayerCodes.Contains(player.Code))
+            .Select(player => player.Id);
+
+        try
+        {
+            await FormBook.Current.LoadAsync(_fpl, team.Concat(shortlist), season.Fixtures, refresh);
+            return true;
+        }
+        catch (FplException error)
+        {
+            StatusText.Text = error.Message;
+            return false;
         }
     }
 
@@ -292,7 +324,7 @@ public partial class MyTeamPage : UserControl
         ScoreText.Visibility = _result is null ? Visibility.Collapsed : Visibility.Visible;
         HintText.Text = GetHint();
 
-        _projections = new MatchProjections(_season.Table, LeaguePrediction.Current, _season.Fixtures);
+        _projections = new MatchProjections(_season.Table, LeaguePrediction.Current, _season.Fixtures, FormBook.Current);
         ShowValue(plan);
         ShowTransfers();
 
@@ -362,11 +394,11 @@ public partial class MyTeamPage : UserControl
 
         static string DescribeSource(SquadPlayer player, PlayerProjection projection)
         {
-            string source = !player.CanBuy ? "has left the league"
-                : Shortlist.Current.Estimates.TryGetValue(player.Code, out int estimate) ? $"your estimate is {estimate}"
-                : "at the same rate as so far";
+            string source = !player.CanBuy ? "They have left the league."
+                : PlayerText.Form(projection.Form)
+                    + (Shortlist.Current.Estimates.TryGetValue(player.Code, out int estimate) ? $"\nYour estimate is {estimate}." : "");
             return $"{player.Name} has {player.Points} points, and {PlayerText.Points(projection.PointsLeft)} more to come "
-                + $"in {projection.MatchesLeft} matches ({source}).";
+                + $"in {projection.MatchesLeft} matches.\n{source}";
         }
 
         string GetBadge(int playerId)

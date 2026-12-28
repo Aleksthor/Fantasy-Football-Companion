@@ -89,7 +89,7 @@
                     </Grid>
                 </Border>
 
-                <!-- To the right of the bar: where the season ends at the same rate, and where you think it ends. -->
+                <!-- To the right of the bar: where the season ends going by form and past seasons, and where you think it ends. -->
                 <Border Grid.Column="2" Background="{StaticResource PanelBrush}" CornerRadius="6" Padding="10,0">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -99,9 +99,9 @@
                             <ColumnDefinition Width="{StaticResource FinishWidth}" />
                             <ColumnDefinition Width="{StaticResource PerMatchWidth}" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="{Binding SameRateFinish}" ToolTip="{Binding SameRateDetails}"
+                        <TextBlock Grid.Column="0" Text="{Binding ProjectedFinish}" ToolTip="{Binding ProjectedDetails}"
                                    FontWeight="Bold" Style="{StaticResource NumberCell}" />
-                        <TextBlock Grid.Column="1" Text="{Binding SameRatePerMatch}" ToolTip="{Binding SameRateDetails}"
+                        <TextBlock Grid.Column="1" Text="{Binding ProjectedPerMatch}" ToolTip="{Binding ProjectedDetails}"
                                    Style="{StaticResource NumberCell}" />
                         <!-- UpdateSourceTrigger: update the points per match on every key press. -->
                         <TextBox Grid.Column="3" MaxLength="3" Padding="2,3" FontSize="14" FontWeight="Bold"
@@ -190,9 +190,9 @@
                         <TextBlock Grid.Column="3" Grid.ColumnSpan="2" Text="My estimate" FontWeight="SemiBold"
                                    Margin="16,0,0,2" TextAlignment="Center" Style="{StaticResource Heading}" />
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="Finish" Style="{StaticResource NumberHeading}"
-                                   ToolTip="Points at the end of the season if the player keeps scoring at the same rate." />
+                                   ToolTip="Points at the end of the season, going by form and past seasons." />
                         <TextBlock Grid.Row="1" Grid.Column="1" Text="/match" Style="{StaticResource NumberHeading}"
-                                   ToolTip="Points in each remaining match at the same rate." />
+                                   ToolTip="Points in each remaining match, going by form and past seasons." />
                         <TextBlock Grid.Row="1" Grid.Column="3" Text="Finish" Style="{StaticResource NumberHeading}"
                                    ToolTip="Type how many points you think the player ends the season with." />
                         <TextBlock Grid.Row="1" Grid.Column="4" Text="/match" Style="{StaticResource NumberHeading}"
