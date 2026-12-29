@@ -413,7 +413,7 @@ public partial class MyTeamPage : UserControl
         static string DescribeSource(SquadPlayer player, PlayerProjection projection)
         {
             string source = !player.CanBuy ? "They have left the league."
-                : PlayerText.Form(projection.Form)
+                : PlayerText.Steps(projection)
                     + (Shortlist.Current.Estimates.TryGetValue(player.Code, out int estimate) ? $"\nYour estimate is {estimate}." : "");
             return $"{player.Name} has {player.Points} points, and {PlayerText.Points(projection.PointsLeft)} more to come "
                 + $"in {projection.MatchesLeft} matches.\n{source}";

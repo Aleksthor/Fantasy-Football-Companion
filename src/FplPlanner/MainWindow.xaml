@@ -75,10 +75,11 @@
                     <RadioButton x:Name="ShortlistButton" Content="Shortlist" Style="{StaticResource MenuButton}" />
                     <RadioButton x:Name="TeamsButton" Content="Teams" Style="{StaticResource MenuButton}" />
                     <RadioButton x:Name="OptimalTeamButton" Content="Optimal team" Style="{StaticResource MenuButton}" />
+                    <RadioButton x:Name="FormulaButton" Content="Formula" Style="{StaticResource MenuButton}" />
                 </StackPanel>
             </Border>
 
-            <!-- All four pages sit on top of each other, and each one shows only while its button is chosen.
+            <!-- All the pages sit on top of each other, and each one shows only while its button is chosen.
                  A hidden page keeps its state, so nothing is lost when you switch. -->
             <Grid Grid.Column="1" Margin="24">
                 <pages:MyTeamPage ShortlistRequested="MyTeamPage_ShortlistRequested"
@@ -89,6 +90,8 @@
                     Visibility="{Binding IsChecked, ElementName=TeamsButton, Converter={StaticResource ShowWhenTrue}}" />
                 <pages:OptimalTeamPage
                     Visibility="{Binding IsChecked, ElementName=OptimalTeamButton, Converter={StaticResource ShowWhenTrue}}" />
+                <pages:FormulaPage
+                    Visibility="{Binding IsChecked, ElementName=FormulaButton, Converter={StaticResource ShowWhenTrue}}" />
             </Grid>
         </Grid>
     </Grid>

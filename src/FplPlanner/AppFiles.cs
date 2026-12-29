@@ -31,4 +31,14 @@ public static class AppFiles
         Directory.CreateDirectory(Folder);
         File.WriteAllText(Path.Combine(Folder, fileName), JsonSerializer.Serialize(value, Options));
     }
+
+    /// <summary>Removes a file, so that the next <see cref="Load"/> starts empty. Does nothing if there is no such file.</summary>
+    public static void Delete(string fileName)
+    {
+        string path = Path.Combine(Folder, fileName);
+        if (File.Exists(path))
+        {
+            File.Delete(path);
+        }
+    }
 }

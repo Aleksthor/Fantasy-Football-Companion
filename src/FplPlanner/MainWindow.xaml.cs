@@ -10,7 +10,7 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
-        // Builds the window described in MainWindow.xaml, including the four pages.
+        // Builds the window described in MainWindow.xaml, including the pages.
         InitializeComponent();
 
         // On a small screen, don't open larger than the space above the taskbar.

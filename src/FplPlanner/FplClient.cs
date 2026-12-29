@@ -217,6 +217,7 @@ public class FplClient
                 ToMillions(player.NowCost - player.CostChangeStart),
                 ToMillions(SellingPrice(paid, player.NowCost)),
                 player.TotalPoints,
+                player.Minutes,
                 player.CanSelect);
         });
     }

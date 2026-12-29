@@ -89,7 +89,7 @@
                     </Grid>
                 </Border>
 
-                <!-- To the right of the bar: where the season ends going by form and past seasons, and where you think it ends. -->
+                <!-- To the right of the bar: where the season ends going by the formula, and where you think it ends. -->
                 <Border Grid.Column="2" Background="{StaticResource PanelBrush}" CornerRadius="6" Padding="10,0">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -190,13 +190,13 @@
                         <TextBlock Grid.Column="3" Grid.ColumnSpan="2" Text="My estimate" FontWeight="SemiBold"
                                    Margin="16,0,0,2" TextAlignment="Center" Style="{StaticResource Heading}" />
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="Finish" Style="{StaticResource NumberHeading}"
-                                   ToolTip="Points at the end of the season, going by form and past seasons." />
+                                   ToolTip="Points at the end of the season, from the formula without your estimate." />
                         <TextBlock Grid.Row="1" Grid.Column="1" Text="/match" Style="{StaticResource NumberHeading}"
-                                   ToolTip="Points in each remaining match, going by form and past seasons." />
+                                   ToolTip="Points in each remaining match, from the formula without your estimate." />
                         <TextBlock Grid.Row="1" Grid.Column="3" Text="Finish" Style="{StaticResource NumberHeading}"
                                    ToolTip="Type how many points you think the player ends the season with." />
                         <TextBlock Grid.Row="1" Grid.Column="4" Text="/match" Style="{StaticResource NumberHeading}"
-                                   ToolTip="Points the player needs in each remaining match to reach your estimate." />
+                                   ToolTip="Your estimate divided by the 38 matches in a season." />
                     </Grid>
                 </Grid>
 

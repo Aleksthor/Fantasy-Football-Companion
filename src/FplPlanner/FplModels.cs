@@ -87,8 +87,32 @@ public record LiveMatchDto(int Fixture);
 /// <summary>From element-summary/{id}/ : one player's matches this season, and their totals from earlier seasons.</summary>
 public record PlayerSummaryDto(List<PlayedMatchDto> History, List<PastSeasonDto> HistoryPast);
 
-/// <summary>One club match. The player gets 0 points for a match they did not play in.</summary>
-public record PlayedMatchDto(int Fixture, DateTimeOffset KickoffTime, int TotalPoints);
+/// <summary>
+/// One club match. The player gets 0 points for a match they did not play in. OpponentTeam is a club's Id.
+/// FPL sends some of these numbers as text, such as "0.12", and leaves out stats it does not keep.
+/// </summary>
+[JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+public record PlayedMatchDto(
+    int Fixture,
+    DateTimeOffset KickoffTime,
+    int OpponentTeam,
+    bool WasHome,
+    double? TotalPoints,
+    double? Minutes,
+    double? Starts,
+    double? GoalsScored,
+    double? Assists,
+    double? CleanSheets,
+    double? GoalsConceded,
+    double? Saves,
+    double? Bonus,
+    double? Bps,
+    double? DefensiveContribution,
+    double? IctIndex,
+    double? YellowCards,
+    double? ExpectedGoals,
+    double? ExpectedAssists,
+    double? ExpectedGoalsConceded);
 
 /// <summary>SeasonName is written like "2025/26".</summary>
 public record PastSeasonDto(string SeasonName, int TotalPoints, int Minutes)

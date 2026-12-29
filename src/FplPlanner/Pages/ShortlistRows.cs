@@ -40,12 +40,12 @@ public record ShortlistRow(
     public string EstimateLabel => $"Your season total for {Name}";
 
     public string NextPointsDetails =>
-        $"{Name}'s projected points in the next {MatchCount} matches, from form, past seasons and your estimate if you typed one.";
+        $"{Name}'s projected points in the next {MatchCount} matches, from the formula and your estimate if you typed one.";
 
     public static ShortlistRow For(PlayerStats player, FixtureList fixtures, MatchProjections projections, int? estimate, DateTimeOffset now)
     {
         List<Opponent> nextMatches = fixtures.GetNextMatches(player.ClubId, MatchCount, now).ToList();
-        (int played, int left) = fixtures.CountMatches(player.ClubId);
+        (_, int left) = fixtures.CountMatches(player.ClubId);
         PlayerProjection projection = projections.Project(player, null);
         return new ShortlistRow(
             player.Code,
@@ -60,10 +60,9 @@ public record ShortlistRow(
             nextMatches.Select(opponent => OpponentTag.For(opponent)).ToList(),
             PlayerText.Points(player.Points + projection.PointsLeft),
             PlayerText.PerMatch(projection.PointsPerMatch),
-            $"{player.Points} points so far, {left} matches left.\n{PlayerText.Form(projection.Form)}",
+            $"{player.Points} points so far, {left} matches left.\n{PlayerText.Steps(projection)}",
             new EstimateInput(
                 player.Code,
-                new SeasonOutlook(player.Points, played, left),
                 points => projections.Project(player, points).GetTotal(nextMatches),
                 estimate));
     }
@@ -109,13 +108,13 @@ public static class PlayerText
     public static string PerMatch(double? points) =>
         points?.ToString("0.0", CultureInfo.InvariantCulture) ?? Unknown;
 
-    /// <summary>The averages a projection is made from.</summary>
-    public static string Form(PlayerForm form) =>
-        $"Points per match: {PerMatch(form.Short)} in the last {PlayerForm.ShortMatches}, "
-            + $"{PerMatch(form.Long)} in the last {PlayerForm.LongMatches}, "
-            + (form.FromPrice is double rate
-                ? $"{PerMatch(rate)} expected from their starting price."
-                : $"{PerMatch(form.PastSeasons)} in past seasons.");
+    /// <summary>The parts of the formula that make up a player's rate, such as "short form 4.2, long form 3.9".</summary>
+    public static string Steps(PlayerProjection projection) => "In the formula: " + string.Join(
+        ", ",
+        projection.GetPlayerSteps().Select(step => $"{step.Name.Replace('_', ' ')} {Exact(step.Value)}")) + ".";
+
+    /// <summary>With two decimals, for small numbers where the second one matters.</summary>
+    public static string Exact(double? value) => value?.ToString("0.00", CultureInfo.InvariantCulture) ?? Unknown;
 
     /// <summary>An amount in millions, such as "£7.5m" or "-£0.5m".</summary>
     public static string Money(decimal millions) =>
