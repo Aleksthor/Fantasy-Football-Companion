@@ -9,8 +9,16 @@ public record TeamStanding(
     int Drawn,
     int Lost,
     int GoalDifference,
+    int Scored,
     SeasonOutlook Outlook,
-    int ProjectedPosition);
+    int ProjectedPosition)
+{
+    /// <summary>Goals scored per match, or null before the first match.</summary>
+    public double? ScoredPerMatch => Outlook.MatchesPlayed > 0 ? (double)Scored / Outlook.MatchesPlayed : null;
+
+    /// <summary>Goals let in per match, or null before the first match.</summary>
+    public double? ConcededPerMatch => Outlook.MatchesPlayed > 0 ? (double)(Scored - GoalDifference) / Outlook.MatchesPlayed : null;
+}
 
 /// <summary>
 /// The Premier League table. FPL does not send one that is up to date, so we add up the results ourselves.
@@ -79,6 +87,7 @@ public class LeagueTable
                 team.Drawn,
                 team.Lost,
                 team.GoalDifference,
+                team.Scored,
                 team.Outlook,
                 projectedOrder.IndexOf(team.Club.Id) + 1))
             .ToList();

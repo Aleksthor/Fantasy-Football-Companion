@@ -9,8 +9,10 @@ namespace FplPlanner.Pages;
 /// <see cref="PerMatch"/> and <see cref="NextPoints"/>.
 /// </summary>
 /// <param name="projectNext">Works out the points in the next matches from an estimate, or without one if the box is empty.</param>
-public class EstimateInput(int playerCode, SeasonOutlook outlook, Func<int?, double?> projectNext, int? points) : INotifyPropertyChanged
+public class EstimateInput(int playerCode, Func<int?, double?> projectNext, int? points) : INotifyPropertyChanged
 {
+    private const double MatchesPerSeason = 38;
+
     private string _text = points?.ToString(CultureInfo.InvariantCulture) ?? "";
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -34,7 +36,8 @@ public class EstimateInput(int playerCode, SeasonOutlook outlook, Func<int?, dou
         }
     }
 
-    public string PerMatch => PlayerText.PerMatch(Points is int points ? outlook.GetPointsPerMatchLeft(points) : null);
+    /// <summary>The estimate spread over a whole season, the same as in the default formula.</summary>
+    public string PerMatch => PlayerText.PerMatch(Points / MatchesPerSeason);
 
     /// <summary>The projected points in the player's next matches together.</summary>
     public string NextPoints => PlayerText.PerMatch(projectNext(Points));

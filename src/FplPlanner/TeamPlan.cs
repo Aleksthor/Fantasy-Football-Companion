@@ -26,6 +26,7 @@ public record SquadPlayer(
     decimal StartPrice,
     decimal SellingPrice,
     int Points,
+    int Minutes,
     bool CanBuy) : IFormPlayer;
 
 /// <summary>One planned transfer: who leaves and who arrives.</summary>

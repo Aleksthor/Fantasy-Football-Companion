@@ -23,6 +23,8 @@ public class FixtureList
 
     private readonly HashSet<int> _playedMatchIds;
 
+    private readonly Dictionary<int, int> _clubCodes;
+
     /// <summary>The year the season started, such as 2026 for 2026/27.</summary>
     public int SeasonStart { get; }
 
@@ -30,6 +32,7 @@ public class FixtureList
     {
         Dictionary<int, ClubDto> clubsById = clubs.ToDictionary(club => club.Id);
 
+        _clubCodes = clubsById.Values.ToDictionary(club => club.Id, club => club.Code);
         _playedMatchIds = fixtures.Where(match => match.FinishedProvisional).Select(match => match.Id).ToHashSet();
         SeasonStart = (fixtures.Min(match => match.KickoffTime) ?? DateTimeOffset.Now).Year;
 
@@ -61,6 +64,9 @@ public class FixtureList
 
     /// <summary>All the club's matches this season, including postponed ones without a gameweek.</summary>
     public IEnumerable<Opponent> GetMatches(int clubId) => _matches[clubId];
+
+    /// <summary>The club's code, or null for an ID that isn't in the league.</summary>
+    public int? FindClubCode(int clubId) => _clubCodes.TryGetValue(clubId, out int code) ? code : null;
 
     public bool IsPlayed(int matchId) => _playedMatchIds.Contains(matchId);
 
